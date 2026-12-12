@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personal Growth | Groupe Lounici</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.ico?v=3" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon-180.png?v=3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- même système visuel que Projets et CRM -->
+  <link rel="stylesheet" href="projets.css?v=1">
+  <script src="lens-config.js?v=1"></script>
+  <script src="lens-cloud.js?v=2"></script>
+  <script>
+    // Accès réservé : session Supabase (connexion de l'ERP) ou, en mode local, passage par la page de connexion
+    (function () { var ok = false; try { ok = (window.LensCloud && LensCloud.enabled) ? LensCloud.hasLocalSession() : sessionStorage.getItem("portail") === "1"; } catch (e) {} if (!ok) location.replace("index.html"); })();
+  </script>
+</head>
+<!-- Personal Growth : module vide pour l'instant, à construire. -->
+<body>
+
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <div class="side-top">
+      <a class="brand" href="portail.html" title="Retour au portail">
+        <img src="assets/logo-blanc.png" alt="Groupe Lounici">
+        <span>Personal Growth</span>
+      </a>
+    </div>
+    <nav class="side-nav" aria-label="Vues"></nav>
+    <ul class="proj-list"></ul>
+    <div class="side-foot">
+      <span></span>
+      <a href="portail.html">← Portail</a>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <header class="topbar"></header>
+    <div class="view" id="view">
+      <div class="card setup">
+        <h1 class="title">Personal Growth</h1>
+        <p class="sub">Ce module est en construction.</p>
+        <p style="margin-top:16px"><a class="btn black" href="portail.html">Retour au portail</a></p>
+      </div>
+    </div>
+  </main>
+</div>
+
+</body>
+</html>

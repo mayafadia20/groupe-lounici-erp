@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personal Growth | Groupe Lounici</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.ico?v=3" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon-180.png?v=3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- même système visuel que Projets et CRM -->
+  <link rel="stylesheet" href="projets.css?v=1">
+  <link rel="stylesheet" href="growth.css?v=1">
+  <script src="lens-config.js?v=1"></script>
+  <script src="lens-cloud.js?v=2"></script>
+  <script>
+    // Accès réservé : session Supabase (connexion de l'ERP) ou, en mode local, passage par la page de connexion
+    (function () { var ok = false; try { ok = (window.LensCloud && LensCloud.enabled) ? LensCloud.hasLocalSession() : sessionStorage.getItem("portail") === "1"; } catch (e) {} if (!ok) location.replace("index.html"); })();
+  </script>
+</head>
+<!-- Personal Growth : matrice de décision. Données privées à chaque compte (table pg_decisions, supabase/growth.sql). -->
+<body>
+
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <div class="side-top">
+      <a class="brand" href="portail.html" title="Retour au portail">
+        <img src="assets/logo-blanc.png" alt="Groupe Lounici">
+        <span>Personal Growth</span>
+      </a>
+      <button class="icon-btn side-close" id="side-close" type="button" aria-label="Fermer le menu">×</button>
+    </div>
+    <nav class="side-nav" aria-label="Vues">
+      <a href="#" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9 9.5V20M15 9.5V20"/></svg>Matrice de décision</a>
+    </nav>
+    <ul class="proj-list"></ul>
+    <div class="side-foot">
+      <span id="who"></span>
+      <a href="portail.html">← Portail</a>
+    </div>
+  </aside>
+  <div class="side-scrim" id="side-scrim"></div>
+
+  <main class="main" id="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <span class="sync" id="sync"></span>
+    </header>
+    <div class="view" id="view">
+      <div class="page-head"><div><h1 class="title">Matrice de décision</h1></div></div>
+
+      <section class="card" id="form-card">
+        <form id="dec-form" class="dec-form">
+          <label class="fl full">Décision<input name="decision" required autocomplete="off"></label>
+          <label class="fl">Catégorie<select name="categorie" required>
+            <option value="professionnelle">Professionnelle</option>
+            <option value="relationnelle">Relationnelle</option>
+            <option value="personnelle">Personnelle</option>
+          </select></label>
+          <label class="fl">Type<select name="type" required>
+            <option value="forte_probabilite">Opportunité à forte probabilité</option>
+            <option value="a_construire">Opportunité à construire</option>
+            <option value="pari_audacieux">Pari audacieux</option>
+          </select></label>
+          <div class="fl full">Est-ce que cette décision respecte mes principes et valeurs ?
+            <div class="seg"><input type="radio" name="principes" id="pr-oui" value="oui" required><label for="pr-oui">Oui</label><input type="radio" name="principes" id="pr-non" value="non"><label for="pr-non">Non</label></div>
+          </div>
+          <label class="fl full">Quelle est la source qui me pousse à cette décision ?<textarea name="source"></textarea></label>
+          <div class="fl full">Ai-je fait une prière sur cette décision ?
+            <div class="seg"><input type="radio" name="priere" id="pp-oui" value="oui" required><label for="pp-oui">Oui</label><input type="radio" name="priere" id="pp-non" value="non"><label for="pp-non">Non</label></div>
+          </div>
+          <label class="fl full">Réponse reçue sur cette décision<textarea name="reponse"></textarea></label>
+          <div class="full m-foot"><button class="btn black" type="submit">Inscrire</button></div>
+        </form>
+      </section>
+
+      <div class="table-wrap" id="table-wrap" style="margin-top:14px">
+        <table class="tasks dec">
+          <thead><tr><th>Décision</th><th>Catégorie</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="growth.js?v=1"></script>
+</body>
+</html>

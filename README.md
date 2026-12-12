@@ -22,3 +22,7 @@ une fois dans le SQL Editor de Supabase. Groupe Lounici (rôle `lounici`) choisi
 LinkedIn, message, note), relances, pipeline par étape, export CSV. Réservé au rôle `lounici` (RLS, et carte retirée
 du portail pour les comptes clients). Tables `crm_comptes`, `crm_contacts`, `crm_activites` : exécuter `supabase/crm.sql`
 une fois dans le SQL Editor de Supabase. Raccourci : touche N = logger un contact.
+
+## Personal Growth
+
+`growth.html`, `growth.js`, `growth.css` (+ `projets.css`) : matrice de décision (décision, catégorie, type, principes et valeurs, source, prière, réponse reçue). Table `pg_decisions`, privée à chaque compte : exécuter `supabase/growth.sql` une fois dans le SQL Editor de Supabase. Carte « Personal Growth » dans le portail.

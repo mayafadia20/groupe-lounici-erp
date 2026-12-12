@@ -1,0 +1,21 @@
+-- Personal Growth (ERP Groupe Lounici) — matrice de décision. À coller dans SQL Editor du projet « Lens Diagnostic », puis Run.
+-- Réexécutable sans risque. Chaque personne connectée ne voit et ne modifie que ses propres décisions (user_id = auth.uid()).
+
+create table if not exists public.pg_decisions (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  decision    text not null,
+  categorie   text not null check (categorie in ('professionnelle', 'relationnelle', 'personnelle')),
+  type        text not null check (type in ('forte_probabilite', 'a_construire', 'pari_audacieux')),
+  principes   boolean not null,            -- Est-ce que cette décision respecte mes principes et valeurs ?
+  source      text,                        -- Quelle est la source qui me pousse à cette décision ?
+  priere      boolean not null,            -- Ai-je fait une prière sur cette décision ?
+  reponse     text,                        -- Réponse reçue sur cette décision
+  cree_le     timestamptz not null default now()
+);
+create index if not exists pg_decisions_user_idx on public.pg_decisions (user_id, cree_le desc);
+
+alter table public.pg_decisions enable row level security;
+drop policy if exists "pg_decisions_moi" on public.pg_decisions;
+create policy "pg_decisions_moi" on public.pg_decisions for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.pg_decisions to authenticated;

@@ -25,4 +25,4 @@ une fois dans le SQL Editor de Supabase. Raccourci : touche N = logger un contac
 
 ## Personal Growth
 
-`growth.html` : module vide pour l'instant (coquille au même style que les autres outils), carte « Personal Growth » dans le portail.
+`growth.html`, `growth.js`, `growth.css` (+ `projets.css`) : matrice de décision (décision, catégorie, type, principes et valeurs, source, prière, réponse reçue). Table `pg_decisions`, privée à chaque compte : exécuter `supabase/growth.sql` une fois dans le SQL Editor de Supabase. Carte « Personal Growth » dans le portail.

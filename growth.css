@@ -30,6 +30,7 @@ table.dec tbody tr { cursor: default; }
 table.val { min-width: 760px; }
 table.val th:nth-child(n+3), table.val td:nth-child(n+3) { text-align: center; width: 72px; }
 table.val td.rang { font-weight: 600; }
+table.bes td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2); }
 table.val td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2); }
 .dec-form .fl .seg { margin-top: 2px; }
 

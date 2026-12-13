@@ -13,15 +13,12 @@
     "Est-ce que j’admire cette valeur chez les autres ?",
     "Est-ce qu’elle donne du sens à mes décisions ?",
   ];
-  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs" }, VUES = ["decisions", "valeurs", "dimensions", "besoins", "convictions"];
-  const CONVICTIONS = [
-    "Je crois que les mauvais événements de la vie sont une opportunité d’apprentissage pour nous permettre de shifter de saison/chapitre",
-    "Je crois qu’être aligné avec ses valeurs et principes permet de se regarder dans le miroir malgré tout",
-    "Je crois que l’amour doit être exprimé pleinement et sincèrement, sans retenue ni calcul. Cependant, lorsque cet amour n’est pas accueilli ou partagé, il faut savoir se retirer avec dignité",
-  ];
-  // convictions par dimension : une colonne par dimension
+  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs", convictions: "pg_convictions" }, VUES = ["decisions", "valeurs", "dimensions", "besoins", "convictions"];
+  // convictions par dimension : une colonne par dimension ; celles inscrites par le formulaire (table pg_convictions) s'ajoutent à leur colonne
   const CONVICTIONS_DIM = [
     ["Personnelle", [
+      "Je crois qu’être aligné avec ses valeurs et principes permet de se regarder dans le miroir malgré tout",
+      "Je crois que l’amour doit être exprimé pleinement et sincèrement, sans retenue ni calcul. Cependant, lorsque cet amour n’est pas accueilli ou partagé, il faut savoir se retirer avec dignité",
       "Je crois que ma vocation est de contribuer à l’amélioration de la vie des autres.",
       "Je crois qu’il est possible de construire une vie harmonieuse sans devoir constamment souffrir.",
       "Je crois que nous avons la capacité de transformer notre existence lorsque nous comprenons comment agir",
@@ -30,6 +27,7 @@
       "Je crois que mon corps est un temple dont j’ai la responsabilité de prendre soin.",
     ]],
     ["Spirituelle", [
+      "Je crois que les mauvais événements de la vie sont une opportunité d’apprentissage pour nous permettre de shifter de saison/chapitre",
       "Je crois que Dieu ne fait rien sans raison.",
       "Je crois avoir une vocation spirituelle particulière et une sensibilité à ce que je perçois comme des messages divins.",
     ]],
@@ -69,21 +67,21 @@
   let pending = 0;
   function sync(delta) { pending += delta; $("#sync").textContent = pending > 0 ? "Enregistrement…" : S.cloud ? "Enregistré en ligne" : "Enregistré dans ce navigateur"; }
 
-  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [], valeurs: [], vue: "decisions" };
+  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [], valeurs: [], convictions: [], vue: "decisions" };
 
   // ───────────────────────── stockage ─────────────────────────
   const tableManquante = (e) => e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache|Could not find the table/i.test(e.message || ""));
   const Local = {
-    read() { try { return Object.assign({ decisions: [], valeurs: [] }, JSON.parse(localStorage.getItem(LOCAL_KEY))); } catch (_) { return { decisions: [], valeurs: [] }; } },
+    read() { try { return Object.assign({ decisions: [], valeurs: [], convictions: [] }, JSON.parse(localStorage.getItem(LOCAL_KEY))); } catch (_) { return { decisions: [], valeurs: [], convictions: [] }; } },
     write(d) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(d)); } catch (_) { toast("Stockage du navigateur indisponible", false); } },
   };
   const Store = {
     async load() {
-      if (!S.cloud) { const d = Local.read(); S.decisions = d.decisions; S.valeurs = d.valeurs; return; }
+      if (!S.cloud) { const d = Local.read(); S.decisions = d.decisions; S.valeurs = d.valeurs; S.convictions = d.convictions; return; }
       const c = await LensCloud.client();
       const r = await Promise.all(Object.keys(T).map((k) => c.from(T[k]).select("*").order("cree_le", { ascending: false })));
       for (const x of r) if (x.error) throw x.error;
-      [S.decisions, S.valeurs] = r.map((x) => x.data || []);
+      [S.decisions, S.valeurs, S.convictions] = r.map((x) => x.data || []);
     },
     async insert(k, row) {
       if (!S.cloud) { const d = Local.read(), r = Object.assign({ id: uid(), cree_le: new Date().toISOString() }, row); d[k].unshift(r); Local.write(d); return r; }
@@ -110,6 +108,12 @@
     $("#val-rows").innerHTML = classees.length
       ? classees.map((v, i) => '<tr><td class="t">' + esc(v.valeur) + '</td><td class="txt">' + esc(v.origine) + "</td>" + [1, 2, 3, 4, 5].map((n) => "<td>" + ouiNon(v["q" + n]) + (v["q" + n + "_n"] ? '<small class="deg-n">' + v["q" + n + "_n"] + "/5</small>" : "") + "</td>").join("") + '<td class="rang">' + (i + 1) + "</td></tr>").join("")
       : '<tr><td colspan="8" class="empty-state">Aucune valeur inscrite.</td></tr>';
+
+    // convictions : celles du code, puis celles inscrites (les plus anciennes d'abord) dans la colonne de leur dimension
+    const citation = (c) => '<blockquote class="quote"><span class="qm" aria-hidden="true">“</span><p>' + esc(c) + "</p></blockquote>";
+    const inscrites = S.convictions.slice().reverse();
+    $("#conv-dims").innerHTML = CONVICTIONS_DIM.map(([dim, l]) => '<div class="dim-col"><h2 class="col-t">' + esc(dim) + "</h2>" +
+      l.concat(inscrites.filter((c) => c.dimension === dim).map((c) => c.conviction)).map(citation).join("") + "</div>").join("");
   }
   function setup() {
     $("#view").innerHTML = '<div class="card setup"><h1 class="title">Une dernière étape</h1><p class="sub">La base en ligne n’a pas encore les tables de Personal Growth.</p><ol>' +
@@ -166,6 +170,11 @@
     QUESTIONS.forEach((_, i) => { const n = i + 1; row["q" + n] = f.get("q" + n) === "oui"; row["q" + n + "_n"] = +f.get("q" + n + "_n") || null; });
     if (row.valeur) enregistrer("valeurs", row, $("#val-dlg"), "Valeur inscrite");
   }
+  function inscrireConviction(e) {
+    e.preventDefault(); const f = new FormData(e.target);
+    const row = { conviction: String(f.get("conviction") || "").trim(), dimension: f.get("dimension") };
+    if (row.conviction && row.dimension) enregistrer("convictions", row, $("#conv-dlg"), "Conviction inscrite");
+  }
 
   // ───────────────────────── cercles des dimensions ─────────────────────────
   // un grand cercle « Dimensions » au centre, six cercles en arc au-dessus, chacun relié au centre par un trait terminé par un point
@@ -196,9 +205,7 @@
     window.addEventListener("hashchange", route);
     tarte();
     $("#bes-rows").innerHTML = BESOINS.map((b) => '<tr><td class="t">' + esc(b) + "</td></tr>").join("");
-    const citation = (c) => '<blockquote class="quote"><span class="qm" aria-hidden="true">“</span><p>' + esc(c) + "</p></blockquote>";
-    $("#conv-cards").innerHTML = CONVICTIONS.map(citation).join("");
-    $("#conv-dims").innerHTML = CONVICTIONS_DIM.map(([dim, l]) => '<div class="dim-col"><h2 class="col-t">' + esc(dim) + "</h2>" + l.map(citation).join("") + "</div>").join("");
+    $("#conv-dim-select").innerHTML = CONVICTIONS_DIM.map(([dim]) => '<option value="' + esc(dim) + '">' + esc(dim) + "</option>").join("");
 
     // questions des valeurs : en-têtes du tableau (le texte complet apparaît au survol) et champs Oui / Non du formulaire
     $("#val-heads").outerHTML = QUESTIONS.map((q, i) => '<th title="' + esc(q) + '">' + (i + 1) + "</th>").join("");
@@ -215,6 +222,9 @@
     $("#val-form").onsubmit = inscrireValeur;
     $("#add-val-btn").onclick = () => { $("#val-form").reset(); $("#val-dlg").showModal(); $("[name=valeur]").focus(); };
     $("#val-cancel-btn").onclick = () => $("#val-dlg").close();
+    $("#conv-form").onsubmit = inscrireConviction;
+    $("#add-conv-btn").onclick = () => { $("#conv-form").reset(); $("#conv-dlg").showModal(); $("[name=conviction]").focus(); };
+    $("#conv-cancel-btn").onclick = () => $("#conv-dlg").close();
     $$("dialog.modal").forEach((d) => d.addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }));
 
     if (S.cloud) {

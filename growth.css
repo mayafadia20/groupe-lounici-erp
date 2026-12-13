@@ -53,6 +53,6 @@ table.val td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2);
 .quote { break-inside: avoid; margin: 0 0 16px; padding: 22px 24px 24px; border-radius: var(--r-card); background: var(--card); position: relative; }
 .quote .qm { position: absolute; top: 10px; right: 20px; font-size: 44px; line-height: 1; color: #c9c9ce; font-family: Georgia, "Times New Roman", serif; }
 .quote p { margin: 0; padding-right: 36px; font-size: 15px; line-height: 1.6; color: var(--ink); }
-.kanban.cols { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: none; margin-top: 8px; }
+.kanban.cols { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: none; }
 .kanban.cols .dim-col { display: flex; flex-direction: column; }
 .kanban.cols .col-t { margin: 0 0 10px; padding: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }

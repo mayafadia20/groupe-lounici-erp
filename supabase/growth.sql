@@ -38,8 +38,20 @@ create table if not exists public.pg_valeurs (
   q3        boolean not null,   -- Suis-je disposée à faire des sacrifices pour la préserver ?
   q4        boolean not null,   -- Est-ce que j'admire cette valeur chez les autres ?
   q5        boolean not null,   -- Est-ce qu'elle donne du sens à mes décisions ?
+  q1_n      int check (q1_n between 1 and 5),   -- à quel point (1 = un peu, 5 = tout à fait)
+  q2_n      int check (q2_n between 1 and 5),
+  q3_n      int check (q3_n between 1 and 5),
+  q4_n      int check (q4_n between 1 and 5),
+  q5_n      int check (q5_n between 1 and 5),
   cree_le   timestamptz not null default now()
 );
+-- migration : table créée avant l'ajout de l'échelle 1-5
+alter table public.pg_valeurs
+  add column if not exists q1_n int check (q1_n between 1 and 5),
+  add column if not exists q2_n int check (q2_n between 1 and 5),
+  add column if not exists q3_n int check (q3_n between 1 and 5),
+  add column if not exists q4_n int check (q4_n between 1 and 5),
+  add column if not exists q5_n int check (q5_n between 1 and 5);
 create index if not exists pg_valeurs_user_idx on public.pg_valeurs (user_id, cree_le desc);
 alter table public.pg_valeurs enable row level security;
 drop policy if exists "pg_valeurs_moi" on public.pg_valeurs;

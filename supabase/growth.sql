@@ -59,3 +59,17 @@ alter table public.pg_valeurs enable row level security;
 drop policy if exists "pg_valeurs_moi" on public.pg_valeurs;
 create policy "pg_valeurs_moi" on public.pg_valeurs for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 grant select, insert, update, delete on public.pg_valeurs to authenticated;
+
+-- ───── Convictions : une conviction et sa dimension ─────
+create table if not exists public.pg_convictions (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  conviction  text not null,
+  dimension   text not null,   -- Personnelle, Physique, Spirituelle, Professionnelle, Sociale, Intellectuelle
+  cree_le     timestamptz not null default now()
+);
+create index if not exists pg_convictions_user_idx on public.pg_convictions (user_id, cree_le desc);
+alter table public.pg_convictions enable row level security;
+drop policy if exists "pg_convictions_moi" on public.pg_convictions;
+create policy "pg_convictions_moi" on public.pg_convictions for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.pg_convictions to authenticated;

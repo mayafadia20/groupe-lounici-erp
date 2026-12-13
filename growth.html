@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- même système visuel que Projets et CRM -->
   <link rel="stylesheet" href="projets.css?v=1">
-  <link rel="stylesheet" href="growth.css?v=13">
+  <link rel="stylesheet" href="growth.css?v=14">
   <script src="lens-config.js?v=1"></script>
   <script src="lens-cloud.js?v=2"></script>
   <script>
@@ -91,8 +91,7 @@
       </section>
 
       <section id="v-convictions" hidden>
-        <div class="page-head"><div><h1 class="title">Convictions</h1></div></div>
-        <div class="kanban" id="conv-cards"></div>
+        <div class="page-head"><div><h1 class="title">Convictions</h1></div><div class="actions"><button class="btn black" id="add-conv-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Créer une conviction</button></div></div>
         <div class="kanban cols" id="conv-dims"></div>
       </section>
 
@@ -138,9 +137,18 @@
   </form>
 </dialog>
 
+<dialog class="modal wide" id="conv-dlg" aria-label="Nouvelle conviction">
+  <form id="conv-form" class="dec-form">
+    <h3 class="full">Nouvelle conviction</h3>
+    <label class="fl full">Conviction<textarea name="conviction" rows="3" required></textarea></label>
+    <label class="fl full">Dimension<select name="dimension" id="conv-dim-select" required></select></label>
+    <div class="full m-foot"><button class="btn" type="button" id="conv-cancel-btn">Annuler</button><button class="btn black" type="submit">Inscrire</button></div>
+  </form>
+</dialog>
+
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <datalist id="src-list"></datalist>
 
-<script src="growth.js?v=14"></script>
+<script src="growth.js?v=15"></script>
 </body>
 </html>

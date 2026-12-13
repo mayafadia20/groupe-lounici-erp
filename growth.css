@@ -30,3 +30,8 @@ table.dec tbody tr { cursor: default; }
 table.val { min-width: 640px; }
 table.val th:not(:first-child), table.val td:not(:first-child) { text-align: center; width: 72px; }
 .dec-form .fl .seg { margin-top: 2px; }
+
+/* valeurs : à côté de chaque Oui / Non, à quel point (1 = un peu, 5 = tout à fait) */
+.rep { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.seg.deg label { min-width: 34px; justify-content: center; padding: 0; }
+.deg-n { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }

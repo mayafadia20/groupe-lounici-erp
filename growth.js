@@ -66,7 +66,7 @@
     $("#src-list").innerHTML = toutes.map((t) => '<option value="' + esc(t) + '">').join("");
 
     $("#val-rows").innerHTML = S.valeurs.length
-      ? S.valeurs.map((v) => '<tr><td class="t">' + esc(v.valeur) + "</td>" + [1, 2, 3, 4, 5].map((i) => "<td>" + ouiNon(v["q" + i]) + "</td>").join("") + "</tr>").join("")
+      ? S.valeurs.map((v) => '<tr><td class="t">' + esc(v.valeur) + "</td>" + [1, 2, 3, 4, 5].map((i) => "<td>" + ouiNon(v["q" + i]) + (v["q" + i + "_n"] ? '<small class="deg-n">' + v["q" + i + "_n"] + "/5</small>" : "") + "</td>").join("") + "</tr>").join("")
       : '<tr><td colspan="6" class="empty-state">Aucune valeur inscrite.</td></tr>';
   }
   function setup() {
@@ -121,7 +121,7 @@
   function inscrireValeur(e) {
     e.preventDefault(); const f = new FormData(e.target);
     const row = { valeur: String(f.get("valeur") || "").trim() };
-    QUESTIONS.forEach((_, i) => { row["q" + (i + 1)] = f.get("q" + (i + 1)) === "oui"; });
+    QUESTIONS.forEach((_, i) => { const n = i + 1; row["q" + n] = f.get("q" + n) === "oui"; row["q" + n + "_n"] = +f.get("q" + n + "_n") || null; });
     if (row.valeur) enregistrer("valeurs", row, $("#val-dlg"), "Valeur inscrite");
   }
 
@@ -133,7 +133,12 @@
 
     // questions des valeurs : en-têtes du tableau (le texte complet apparaît au survol) et champs Oui / Non du formulaire
     $("#val-heads").outerHTML = QUESTIONS.map((q, i) => '<th title="' + esc(q) + '">' + (i + 1) + "</th>").join("");
-    $("#val-form-questions").innerHTML = QUESTIONS.map((q, i) => { const n = i + 1; return '<div class="fl full">' + n + ". " + esc(q) + '<div class="seg"><input type="radio" name="q' + n + '" id="q' + n + '-oui" value="oui" required><label for="q' + n + '-oui">Oui</label><input type="radio" name="q' + n + '" id="q' + n + '-non" value="non"><label for="q' + n + '-non">Non</label></div></div>'; }).join("");
+    $("#val-form-questions").innerHTML = QUESTIONS.map((q, i) => {
+      const n = i + 1;
+      return '<div class="fl full">' + n + ". " + esc(q) + '<div class="rep">' +
+        '<div class="seg"><input type="radio" name="q' + n + '" id="q' + n + '-oui" value="oui" required><label for="q' + n + '-oui">Oui</label><input type="radio" name="q' + n + '" id="q' + n + '-non" value="non"><label for="q' + n + '-non">Non</label></div>' +
+        '<div class="seg deg">' + [1, 2, 3, 4, 5].map((d) => '<input type="radio" name="q' + n + '_n" id="q' + n + '-' + d + '" value="' + d + '" required><label for="q' + n + '-' + d + '">' + d + "</label>").join("") + "</div></div></div>";
+    }).join("");
 
     $("#dec-form").onsubmit = inscrireDecision; Tags.init();
     $("#add-btn").onclick = () => { $("#dec-form").reset(); Tags.clear(); $("#form-dlg").showModal(); $("[name=decision]").focus(); };

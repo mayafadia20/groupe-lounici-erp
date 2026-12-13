@@ -5,7 +5,7 @@ create table if not exists public.pg_decisions (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
   decision    text not null,
-  categorie   text not null check (categorie in ('professionnelle', 'relationnelle', 'personnelle')),
+  dimension   text not null,               -- une des dimensions de la page Dimensions
   type        text not null check (type in ('forte_probabilite', 'a_construire', 'pari_audacieux')),
   principes   boolean not null,            -- Est-ce que cette décision respecte mes principes et valeurs ?
   sources     text[] not null default '{}', -- Quelle est la source qui me pousse à cette décision ? (étiquettes)
@@ -19,6 +19,13 @@ do $$ begin
     alter table public.pg_decisions add column if not exists sources text[] not null default '{}';
     update public.pg_decisions set sources = array[source] where source is not null and source <> '' and sources = '{}';
     alter table public.pg_decisions drop column source;
+  end if;
+end $$;
+-- migration : la colonne « categorie » (Professionnelle / Relationnelle / Personnelle) devient « dimension »
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pg_decisions' and column_name = 'categorie') then
+    alter table public.pg_decisions drop constraint if exists pg_decisions_categorie_check;
+    alter table public.pg_decisions rename column categorie to dimension;
   end if;
 end $$;
 create index if not exists pg_decisions_user_idx on public.pg_decisions (user_id, cree_le desc);
@@ -73,3 +80,17 @@ alter table public.pg_convictions enable row level security;
 drop policy if exists "pg_convictions_moi" on public.pg_convictions;
 create policy "pg_convictions_moi" on public.pg_convictions for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 grant select, insert, update, delete on public.pg_convictions to authenticated;
+
+-- ───── Besoins : un besoin et sa description ─────
+create table if not exists public.pg_besoins (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  besoin       text not null,
+  description  text,
+  cree_le      timestamptz not null default now()
+);
+create index if not exists pg_besoins_user_idx on public.pg_besoins (user_id, cree_le desc);
+alter table public.pg_besoins enable row level security;
+drop policy if exists "pg_besoins_moi" on public.pg_besoins;
+create policy "pg_besoins_moi" on public.pg_besoins for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.pg_besoins to authenticated;

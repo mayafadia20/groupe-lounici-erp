@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  const CATEGORIES = { professionnelle: "Professionnelle", relationnelle: "Relationnelle", personnelle: "Personnelle" };
+  const CATEGORIES = { professionnelle: "Professionnelle", relationnelle: "Relationnelle", personnelle: "Personnelle" }; // anciennes catégories des décisions, avant les dimensions
   const TYPES = { forte_probabilite: "Opportunité à forte probabilité", a_construire: "Opportunité à construire", pari_audacieux: "Pari audacieux" };
   const QUESTIONS = [
     "Est-ce que je continuerais à la valoriser si personne ne m’observait ?",
@@ -13,7 +13,7 @@
     "Est-ce que j’admire cette valeur chez les autres ?",
     "Est-ce qu’elle donne du sens à mes décisions ?",
   ];
-  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs", convictions: "pg_convictions" }, VUES = ["decisions", "valeurs", "dimensions", "besoins", "convictions"];
+  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs", convictions: "pg_convictions", besoins: "pg_besoins" }, VUES = ["decisions", "valeurs", "dimensions", "besoins", "convictions"];
   // convictions par dimension : une colonne par dimension ; celles inscrites par le formulaire (table pg_convictions) s'ajoutent à leur colonne
   const CONVICTIONS_DIM = [
     ["Personnelle", [
@@ -45,7 +45,7 @@
       "Je crois que notre capacité à créer et à exprimer notre singularité est ce qui nous rend uniques.",
     ]],
   ];
-  const BESOINS = ["La reconnaissance", "L’accomplissement", "L’attribution"];
+  const BESOINS = ["La reconnaissance", "L’accomplissement", "L’attribution"]; // besoins de départ ; ceux inscrits par le formulaire (table pg_besoins) s’ajoutent à la suite
   // dimensions de la tarte : nom et couleur (palette catégorielle validée, six teintes dans un ordre fixe)
   const DIMENSIONS = [
     ["Identité", "#257de0"], ["Physique", "#f47230"], ["Spirituelle", "#00b894"],
@@ -67,21 +67,21 @@
   let pending = 0;
   function sync(delta) { pending += delta; $("#sync").textContent = pending > 0 ? "Enregistrement…" : S.cloud ? "Enregistré en ligne" : "Enregistré dans ce navigateur"; }
 
-  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [], valeurs: [], convictions: [], vue: "decisions" };
+  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [], valeurs: [], convictions: [], besoins: [], vue: "decisions" };
 
   // ───────────────────────── stockage ─────────────────────────
   const tableManquante = (e) => e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache|Could not find the table/i.test(e.message || ""));
   const Local = {
-    read() { try { return Object.assign({ decisions: [], valeurs: [], convictions: [] }, JSON.parse(localStorage.getItem(LOCAL_KEY))); } catch (_) { return { decisions: [], valeurs: [], convictions: [] }; } },
+    read() { try { return Object.assign({ decisions: [], valeurs: [], convictions: [], besoins: [] }, JSON.parse(localStorage.getItem(LOCAL_KEY))); } catch (_) { return { decisions: [], valeurs: [], convictions: [], besoins: [] }; } },
     write(d) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(d)); } catch (_) { toast("Stockage du navigateur indisponible", false); } },
   };
   const Store = {
     async load() {
-      if (!S.cloud) { const d = Local.read(); S.decisions = d.decisions; S.valeurs = d.valeurs; S.convictions = d.convictions; return; }
+      if (!S.cloud) { const d = Local.read(); S.decisions = d.decisions; S.valeurs = d.valeurs; S.convictions = d.convictions; S.besoins = d.besoins; return; }
       const c = await LensCloud.client();
       const r = await Promise.all(Object.keys(T).map((k) => c.from(T[k]).select("*").order("cree_le", { ascending: false })));
       for (const x of r) if (x.error) throw x.error;
-      [S.decisions, S.valeurs, S.convictions] = r.map((x) => x.data || []);
+      [S.decisions, S.valeurs, S.convictions, S.besoins] = r.map((x) => x.data || []);
     },
     async insert(k, row) {
       if (!S.cloud) { const d = Local.read(), r = Object.assign({ id: uid(), cree_le: new Date().toISOString() }, row); d[k].unshift(r); Local.write(d); return r; }
@@ -98,7 +98,7 @@
   }
   function render() {
     $("#rows").innerHTML = S.decisions.length
-      ? S.decisions.map((d) => "<tr><td class=\"t\">" + esc(d.decision) + "</td><td>" + esc(CATEGORIES[d.categorie] || d.categorie) + "</td><td>" + esc(TYPES[d.type] || d.type) + "</td><td>" + ouiNon(d.principes) + '</td><td class="chips">' + chips(d.sources) + "</td><td>" + ouiNon(d.priere) + '</td><td class="txt">' + esc(d.reponse) + "</td></tr>").join("")
+      ? S.decisions.map((d) => "<tr><td class=\"t\">" + esc(d.decision) + "</td><td>" + esc(d.dimension || CATEGORIES[d.categorie] || d.categorie) + "</td><td>" + esc(TYPES[d.type] || d.type) + "</td><td>" + ouiNon(d.principes) + '</td><td class="chips">' + chips(d.sources) + "</td><td>" + ouiNon(d.priere) + '</td><td class="txt">' + esc(d.reponse) + "</td></tr>").join("")
       : '<tr><td colspan="7" class="empty-state">Aucune décision inscrite.</td></tr>';
     const toutes = [...new Set(S.decisions.flatMap((d) => d.sources || []))].sort((a, b) => a.localeCompare(b, "fr"));
     $("#src-list").innerHTML = toutes.map((t) => '<option value="' + esc(t) + '">').join("");
@@ -108,6 +108,10 @@
     $("#val-rows").innerHTML = classees.length
       ? classees.map((v, i) => '<tr><td class="t">' + esc(v.valeur) + '</td><td class="txt">' + esc(v.origine) + "</td>" + [1, 2, 3, 4, 5].map((n) => "<td>" + ouiNon(v["q" + n]) + (v["q" + n + "_n"] ? '<small class="deg-n">' + v["q" + n + "_n"] + "/5</small>" : "") + "</td>").join("") + '<td class="rang">' + (i + 1) + "</td></tr>").join("")
       : '<tr><td colspan="8" class="empty-state">Aucune valeur inscrite.</td></tr>';
+
+    // besoins : ceux du code, puis ceux inscrits (les plus anciens d'abord)
+    $("#bes-rows").innerHTML = BESOINS.map((b) => ({ besoin: b, description: "" })).concat(S.besoins.slice().reverse())
+      .map((b) => '<tr><td class="t">' + esc(b.besoin) + '</td><td class="txt">' + esc(b.description) + "</td></tr>").join("");
 
     // convictions : celles du code, puis celles inscrites (les plus anciennes d'abord) dans la colonne de leur dimension
     const citation = (c) => '<blockquote class="quote"><span class="qm" aria-hidden="true">“</span><p>' + esc(c) + "</p></blockquote>";
@@ -156,7 +160,7 @@
     e.preventDefault(); const f = new FormData(e.target);
     const row = {
       decision: String(f.get("decision") || "").trim(),
-      categorie: f.get("categorie"), type: f.get("type"),
+      dimension: f.get("dimension"), type: f.get("type"),
       principes: f.get("principes") === "oui",
       sources: Tags.list.slice(),
       priere: f.get("priere") === "oui",
@@ -169,6 +173,11 @@
     const row = { valeur: String(f.get("valeur") || "").trim(), origine: String(f.get("origine") || "").trim() || null };
     QUESTIONS.forEach((_, i) => { const n = i + 1; row["q" + n] = f.get("q" + n) === "oui"; row["q" + n + "_n"] = +f.get("q" + n + "_n") || null; });
     if (row.valeur) enregistrer("valeurs", row, $("#val-dlg"), "Valeur inscrite");
+  }
+  function inscrireBesoin(e) {
+    e.preventDefault(); const f = new FormData(e.target);
+    const row = { besoin: String(f.get("besoin") || "").trim(), description: String(f.get("description") || "").trim() || null };
+    if (row.besoin) enregistrer("besoins", row, $("#bes-dlg"), "Besoin inscrit");
   }
   function inscrireConviction(e) {
     e.preventDefault(); const f = new FormData(e.target);
@@ -204,7 +213,7 @@
     $("#menu-btn").onclick = () => $("#app").classList.add("menu");
     window.addEventListener("hashchange", route);
     tarte();
-    $("#bes-rows").innerHTML = BESOINS.map((b) => '<tr><td class="t">' + esc(b) + "</td></tr>").join("");
+    $("#dec-dim-select").innerHTML = DIMENSIONS.map(([dim]) => '<option value="' + esc(dim) + '">' + esc(dim) + "</option>").join("");
     $("#conv-dim-select").innerHTML = CONVICTIONS_DIM.map(([dim]) => '<option value="' + esc(dim) + '">' + esc(dim) + "</option>").join("");
 
     // questions des valeurs : en-têtes du tableau (le texte complet apparaît au survol) et champs Oui / Non du formulaire
@@ -222,6 +231,9 @@
     $("#val-form").onsubmit = inscrireValeur;
     $("#add-val-btn").onclick = () => { $("#val-form").reset(); $("#val-dlg").showModal(); $("[name=valeur]").focus(); };
     $("#val-cancel-btn").onclick = () => $("#val-dlg").close();
+    $("#bes-form").onsubmit = inscrireBesoin;
+    $("#add-bes-btn").onclick = () => { $("#bes-form").reset(); $("#bes-dlg").showModal(); $("[name=besoin]").focus(); };
+    $("#bes-cancel-btn").onclick = () => $("#bes-dlg").close();
     $("#conv-form").onsubmit = inscrireConviction;
     $("#add-conv-btn").onclick = () => { $("#conv-form").reset(); $("#conv-dlg").showModal(); $("[name=conviction]").focus(); };
     $("#conv-cancel-btn").onclick = () => $("#conv-dlg").close();

@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- même système visuel que Projets et CRM -->
   <link rel="stylesheet" href="projets.css?v=1">
-  <link rel="stylesheet" href="growth.css?v=1">
+  <link rel="stylesheet" href="growth.css?v=2">
   <script src="lens-config.js?v=1"></script>
   <script src="lens-cloud.js?v=2"></script>
   <script>
@@ -68,7 +68,9 @@
           <div class="fl full">Est-ce que cette décision respecte mes principes et valeurs ?
             <div class="seg"><input type="radio" name="principes" id="pr-oui" value="oui" required><label for="pr-oui">Oui</label><input type="radio" name="principes" id="pr-non" value="non"><label for="pr-non">Non</label></div>
           </div>
-          <label class="fl full">Quelle est la source qui me pousse à cette décision ?<textarea name="source"></textarea></label>
+          <div class="fl full">Quelle est la source qui me pousse à cette décision ?
+            <div class="tags" id="src-tags"><input id="src-input" list="src-list" placeholder="Quelques mots, puis Entrée" autocomplete="off"></div>
+          </div>
           <div class="fl full">Ai-je fait une prière sur cette décision ?
             <div class="seg"><input type="radio" name="priere" id="pp-oui" value="oui" required><label for="pp-oui">Oui</label><input type="radio" name="priere" id="pp-non" value="non"><label for="pp-non">Non</label></div>
           </div>
@@ -88,7 +90,8 @@
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<datalist id="src-list"></datalist>
 
-<script src="growth.js?v=1"></script>
+<script src="growth.js?v=2"></script>
 </body>
 </html>

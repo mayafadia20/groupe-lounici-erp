@@ -93,7 +93,7 @@
     };
     if (!row.decision) return;
     sync(1);
-    try { const r = await Store.insert(row); S.decisions.unshift(r); render(); e.target.reset(); Tags.clear(); $("[name=decision]").focus(); toast("Décision inscrite"); }
+    try { const r = await Store.insert(row); S.decisions.unshift(r); render(); $("#form-dlg").close(); toast("Décision inscrite"); }
     catch (err) { console.error(err); toast("Inscription impossible : " + (err.message || err), false); }
     finally { sync(-1); }
   }
@@ -103,6 +103,9 @@
     $("#side-scrim").onclick = $("#side-close").onclick = () => $("#app").classList.remove("menu");
     $("#menu-btn").onclick = () => $("#app").classList.add("menu");
     $("#dec-form").onsubmit = inscrire; Tags.init();
+    $("#add-btn").onclick = () => { $("#dec-form").reset(); Tags.clear(); $("#form-dlg").showModal(); $("[name=decision]").focus(); };
+    $("#cancel-btn").onclick = () => $("#form-dlg").close();
+    $("#form-dlg").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
     if (S.cloud) {
       try { S.me = await LensCloud.me(); } catch (e) { console.error(e); }

@@ -21,6 +21,7 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   const chips = (l) => (l || []).map((t) => '<span class="chip">' + esc(t) + "</span>").join("");
   const ouiNon = (b) => '<span class="' + (b ? "oui" : "non") + '">' + (b ? "Oui" : "Non") + "</span>";
+  const score = (v) => [1, 2, 3, 4, 5].reduce((t, n) => t + (v["q" + n] ? 1 : -1) * (+v["q" + n + "_n"] || 0), 0);
 
   function toast(msg, ok) {
     const t = document.createElement("div"); t.className = "toast" + (ok === false ? " err" : ""); t.textContent = msg;
@@ -65,9 +66,11 @@
     const toutes = [...new Set(S.decisions.flatMap((d) => d.sources || []))].sort((a, b) => a.localeCompare(b, "fr"));
     $("#src-list").innerHTML = toutes.map((t) => '<option value="' + esc(t) + '">').join("");
 
-    $("#val-rows").innerHTML = S.valeurs.length
-      ? S.valeurs.map((v) => '<tr><td class="t">' + esc(v.valeur) + '</td><td class="txt">' + esc(v.origine) + "</td>" + [1, 2, 3, 4, 5].map((i) => "<td>" + ouiNon(v["q" + i]) + (v["q" + i + "_n"] ? '<small class="deg-n">' + v["q" + i + "_n"] + "/5</small>" : "") + "</td>").join("") + "</tr>").join("")
-      : '<tr><td colspan="7" class="empty-state">Aucune valeur inscrite.</td></tr>';
+    // priorité : score = somme des notes 1-5 (positives pour un Oui, négatives pour un Non) ; la plus haute en premier, puis la plus ancienne
+    const classees = S.valeurs.slice().sort((a, b) => score(b) - score(a) || String(a.cree_le).localeCompare(String(b.cree_le)));
+    $("#val-rows").innerHTML = classees.length
+      ? classees.map((v, i) => '<tr><td class="t">' + esc(v.valeur) + '</td><td class="txt">' + esc(v.origine) + "</td>" + [1, 2, 3, 4, 5].map((n) => "<td>" + ouiNon(v["q" + n]) + (v["q" + n + "_n"] ? '<small class="deg-n">' + v["q" + n + "_n"] + "/5</small>" : "") + "</td>").join("") + '<td class="rang">' + (i + 1) + "</td></tr>").join("")
+      : '<tr><td colspan="8" class="empty-state">Aucune valeur inscrite.</td></tr>';
   }
   function setup() {
     $("#view").innerHTML = '<div class="card setup"><h1 class="title">Une dernière étape</h1><p class="sub">La base en ligne n’a pas encore les tables de Personal Growth.</p><ol>' +

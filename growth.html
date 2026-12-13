@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- même système visuel que Projets et CRM -->
   <link rel="stylesheet" href="projets.css?v=1">
-  <link rel="stylesheet" href="growth.css?v=1">
+  <link rel="stylesheet" href="growth.css?v=3">
   <script src="lens-config.js?v=1"></script>
   <script src="lens-cloud.js?v=2"></script>
   <script>
@@ -50,34 +50,9 @@
       <span class="sync" id="sync"></span>
     </header>
     <div class="view" id="view">
-      <div class="page-head"><div><h1 class="title">Matrice de décision</h1></div></div>
+      <div class="page-head"><div><h1 class="title">Matrice de décision</h1></div><div class="actions"><button class="btn black" id="add-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
 
-      <section class="card" id="form-card">
-        <form id="dec-form" class="dec-form">
-          <label class="fl full">Décision<input name="decision" required autocomplete="off"></label>
-          <label class="fl">Catégorie<select name="categorie" required>
-            <option value="professionnelle">Professionnelle</option>
-            <option value="relationnelle">Relationnelle</option>
-            <option value="personnelle">Personnelle</option>
-          </select></label>
-          <label class="fl">Type<select name="type" required>
-            <option value="forte_probabilite">Opportunité à forte probabilité</option>
-            <option value="a_construire">Opportunité à construire</option>
-            <option value="pari_audacieux">Pari audacieux</option>
-          </select></label>
-          <div class="fl full">Est-ce que cette décision respecte mes principes et valeurs ?
-            <div class="seg"><input type="radio" name="principes" id="pr-oui" value="oui" required><label for="pr-oui">Oui</label><input type="radio" name="principes" id="pr-non" value="non"><label for="pr-non">Non</label></div>
-          </div>
-          <label class="fl full">Quelle est la source qui me pousse à cette décision ?<textarea name="source"></textarea></label>
-          <div class="fl full">Ai-je fait une prière sur cette décision ?
-            <div class="seg"><input type="radio" name="priere" id="pp-oui" value="oui" required><label for="pp-oui">Oui</label><input type="radio" name="priere" id="pp-non" value="non"><label for="pp-non">Non</label></div>
-          </div>
-          <label class="fl full">Réponse reçue sur cette décision<textarea name="reponse"></textarea></label>
-          <div class="full m-foot"><button class="btn black" type="submit">Inscrire</button></div>
-        </form>
-      </section>
-
-      <div class="table-wrap" id="table-wrap" style="margin-top:14px">
+      <div class="table-wrap" id="table-wrap">
         <table class="tasks dec">
           <thead><tr><th>Décision</th><th>Catégorie</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th></tr></thead>
           <tbody id="rows"></tbody>
@@ -87,8 +62,37 @@
   </main>
 </div>
 
-<div class="toasts" id="toasts" aria-live="polite"></div>
+<dialog class="modal wide" id="form-dlg" aria-label="Nouvelle décision">
+  <form id="dec-form" class="dec-form">
+    <h3 class="full">Nouvelle décision</h3>
+    <label class="fl full">Décision<input name="decision" required autocomplete="off"></label>
+    <label class="fl">Catégorie<select name="categorie" required>
+      <option value="professionnelle">Professionnelle</option>
+      <option value="relationnelle">Relationnelle</option>
+      <option value="personnelle">Personnelle</option>
+    </select></label>
+    <label class="fl">Type<select name="type" required>
+      <option value="forte_probabilite">Opportunité à forte probabilité</option>
+      <option value="a_construire">Opportunité à construire</option>
+      <option value="pari_audacieux">Pari audacieux</option>
+    </select></label>
+    <div class="fl full">Est-ce que cette décision respecte mes principes et valeurs ?
+      <div class="seg"><input type="radio" name="principes" id="pr-oui" value="oui" required><label for="pr-oui">Oui</label><input type="radio" name="principes" id="pr-non" value="non"><label for="pr-non">Non</label></div>
+    </div>
+    <div class="fl full">Quelle est la source qui me pousse à cette décision ?
+      <div class="tags" id="src-tags"><input id="src-input" list="src-list" placeholder="Quelques mots, puis Entrée" autocomplete="off"></div>
+    </div>
+    <div class="fl full">Ai-je fait une prière sur cette décision ?
+      <div class="seg"><input type="radio" name="priere" id="pp-oui" value="oui" required><label for="pp-oui">Oui</label><input type="radio" name="priere" id="pp-non" value="non"><label for="pp-non">Non</label></div>
+    </div>
+    <label class="fl full">Réponse reçue sur cette décision<textarea name="reponse"></textarea></label>
+    <div class="full m-foot"><button class="btn" type="button" id="cancel-btn">Annuler</button><button class="btn black" type="submit">Inscrire</button></div>
+  </form>
+</dialog>
 
-<script src="growth.js?v=1"></script>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<datalist id="src-list"></datalist>
+
+<script src="growth.js?v=3"></script>
 </body>
 </html>

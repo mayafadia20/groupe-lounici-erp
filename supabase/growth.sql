@@ -8,11 +8,19 @@ create table if not exists public.pg_decisions (
   categorie   text not null check (categorie in ('professionnelle', 'relationnelle', 'personnelle')),
   type        text not null check (type in ('forte_probabilite', 'a_construire', 'pari_audacieux')),
   principes   boolean not null,            -- Est-ce que cette décision respecte mes principes et valeurs ?
-  source      text,                        -- Quelle est la source qui me pousse à cette décision ?
+  sources     text[] not null default '{}', -- Quelle est la source qui me pousse à cette décision ? (étiquettes)
   priere      boolean not null,            -- Ai-je fait une prière sur cette décision ?
   reponse     text,                        -- Réponse reçue sur cette décision
   cree_le     timestamptz not null default now()
 );
+-- migration depuis la première version (colonne « source » texte libre) : étiquettes dans « sources »
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pg_decisions' and column_name = 'source') then
+    alter table public.pg_decisions add column if not exists sources text[] not null default '{}';
+    update public.pg_decisions set sources = array[source] where source is not null and source <> '' and sources = '{}';
+    alter table public.pg_decisions drop column source;
+  end if;
+end $$;
 create index if not exists pg_decisions_user_idx on public.pg_decisions (user_id, cree_le desc);
 
 alter table public.pg_decisions enable row level security;

@@ -38,9 +38,21 @@ table.val td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2);
 .seg.deg label { min-width: 34px; justify-content: center; padding: 0; }
 .deg-n { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
 
-/* dimensions : tarte à six parts égales, noms à l'extérieur */
-.tarte-card { padding: 12px; }
-#tarte { display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto; }
-#tarte .part { stroke: var(--card, #fff); stroke-width: 2; }
-#tarte .trait { stroke: var(--ink-2); stroke-width: 1; }
-#tarte .nom { font-size: 14px; font-weight: 500; fill: var(--ink); stroke: none; }
+/* dimensions : cercles blancs en relief sur le fond, traits terminés par un point */
+#tarte { display: block; width: 100%; max-width: 860px; height: auto; margin: 0 auto; }
+#tarte .sat circle:first-child, #tarte .centre circle:first-child, #tarte .bout { fill: #fff; stroke: none; filter: drop-shadow(0 6px 14px rgba(10,10,10,.14)); }
+#tarte .lien { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 3px 6px rgba(10,10,10,.12)); }
+#tarte text { stroke: none; fill: var(--ink); }
+#tarte .nom { font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+#tarte .titre { font-size: 20px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+#tarte .pastille, #tarte .centre circle:not(:first-child) { stroke: none; }
+
+/* convictions : citations en cartes, disposées en colonnes comme un kanban */
+.kanban { columns: 2; column-gap: 16px; max-width: 900px; }
+@media (max-width: 720px) { .kanban { columns: 1; } }
+.quote { break-inside: avoid; margin: 0 0 16px; padding: 22px 24px 24px; border-radius: var(--r-card); background: var(--card); position: relative; }
+.quote .qm { position: absolute; top: 10px; right: 20px; font-size: 44px; line-height: 1; color: #c9c9ce; font-family: Georgia, "Times New Roman", serif; }
+.quote p { margin: 0; padding-right: 36px; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.kanban.cols { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: none; margin-top: 8px; }
+.kanban.cols .dim-col { display: flex; flex-direction: column; }
+.kanban.cols .col-t { margin: 0 0 10px; padding: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }

@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- même système visuel que Projets et CRM -->
   <link rel="stylesheet" href="projets.css?v=1">
-  <link rel="stylesheet" href="growth.css?v=9">
+  <link rel="stylesheet" href="growth.css?v=13">
   <script src="lens-config.js?v=1"></script>
   <script src="lens-cloud.js?v=2"></script>
   <script>
@@ -37,6 +37,8 @@
       <a href="#decisions" data-nav="decisions"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9 9.5V20M15 9.5V20"/></svg>Matrice de décision</a>
       <a href="#valeurs" data-nav="valeurs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Valeurs</a>
       <a href="#dimensions" data-nav="dimensions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6.5 5"/></svg>Dimensions</a>
+      <a href="#besoins" data-nav="besoins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Besoins</a>
+      <a href="#convictions" data-nav="convictions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15V9.5A4.5 4.5 0 0 1 9.5 5M14 15V9.5A4.5 4.5 0 0 1 18.5 5"/><rect x="4" y="12" width="5" height="7" rx="1.2"/><rect x="13" y="12" width="5" height="7" rx="1.2"/></svg>Convictions</a>
     </nav>
     <ul class="proj-list"></ul>
     <div class="side-foot">
@@ -75,7 +77,23 @@
 
       <section id="v-dimensions" hidden>
         <div class="page-head"><div><h1 class="title">Dimensions</h1></div></div>
-        <div class="card tarte-card"><svg id="tarte" viewBox="0 0 640 400" role="img" aria-label="Les six dimensions"></svg></div>
+        <svg id="tarte" viewBox="0 0 900 560" role="img" aria-label="Les six dimensions"></svg>
+      </section>
+
+      <section id="v-besoins" hidden>
+        <div class="page-head"><div><h1 class="title">Besoins</h1></div></div>
+        <div class="table-wrap">
+          <table class="tasks">
+            <thead><tr><th>Besoin</th></tr></thead>
+            <tbody id="bes-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="v-convictions" hidden>
+        <div class="page-head"><div><h1 class="title">Convictions</h1></div></div>
+        <div class="kanban" id="conv-cards"></div>
+        <div class="kanban cols" id="conv-dims"></div>
       </section>
 
     </div>
@@ -123,6 +141,6 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <datalist id="src-list"></datalist>
 
-<script src="growth.js?v=9"></script>
+<script src="growth.js?v=14"></script>
 </body>
 </html>

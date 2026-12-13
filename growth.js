@@ -1,14 +1,22 @@
-// Personal Growth — matrice de décision (ERP Groupe Lounici). Aucune dépendance hormis le client Supabase de lens-cloud.js.
-// Données : table pg_decisions (supabase/growth.sql), privée à chaque compte par RLS.
+// Personal Growth — matrice de décision et valeurs (ERP Groupe Lounici). Aucune dépendance hormis le client Supabase de lens-cloud.js.
+// Données : tables pg_decisions et pg_valeurs (supabase/growth.sql), privées à chaque compte par RLS.
 // Sans configuration Supabase : mode local, données dans ce navigateur (localStorage « erp.growth »).
 (function () {
   "use strict";
 
   const CATEGORIES = { professionnelle: "Professionnelle", relationnelle: "Relationnelle", personnelle: "Personnelle" };
   const TYPES = { forte_probabilite: "Opportunité à forte probabilité", a_construire: "Opportunité à construire", pari_audacieux: "Pari audacieux" };
-  const LOCAL_KEY = "erp.growth", TABLE = "pg_decisions";
+  const QUESTIONS = [
+    "Est-ce que je continuerais à la valoriser si personne ne m’observait ?",
+    "Est-ce que sa violation provoque un sentiment profond de désalignement en moi ?",
+    "Suis-je disposée à faire des sacrifices pour la préserver ?",
+    "Est-ce que j’admire cette valeur chez les autres ?",
+    "Est-ce qu’elle donne du sens à mes décisions ?",
+  ];
+  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs" }, VUES = ["decisions", "valeurs"];
 
   const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(16).slice(2));
   const chips = (l) => (l || []).map((t) => '<span class="chip">' + esc(t) + "</span>").join("");
@@ -21,33 +29,52 @@
   let pending = 0;
   function sync(delta) { pending += delta; $("#sync").textContent = pending > 0 ? "Enregistrement…" : S.cloud ? "Enregistré en ligne" : "Enregistré dans ce navigateur"; }
 
-  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [] };
+  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [], valeurs: [], vue: "decisions" };
 
   // ───────────────────────── stockage ─────────────────────────
   const tableManquante = (e) => e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache|Could not find the table/i.test(e.message || ""));
   const Local = {
-    read() { try { return Object.assign({ decisions: [] }, JSON.parse(localStorage.getItem(LOCAL_KEY))); } catch (_) { return { decisions: [] }; } },
+    read() { try { return Object.assign({ decisions: [], valeurs: [] }, JSON.parse(localStorage.getItem(LOCAL_KEY))); } catch (_) { return { decisions: [], valeurs: [] }; } },
     write(d) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(d)); } catch (_) { toast("Stockage du navigateur indisponible", false); } },
   };
   const Store = {
     async load() {
-      if (!S.cloud) { S.decisions = Local.read().decisions; return; }
-      const c = await LensCloud.client(); const { data, error } = await c.from(TABLE).select("*").order("cree_le", { ascending: false });
-      if (error) throw error; S.decisions = data || [];
+      if (!S.cloud) { const d = Local.read(); S.decisions = d.decisions; S.valeurs = d.valeurs; return; }
+      const c = await LensCloud.client();
+      const r = await Promise.all(VUES.map((k) => c.from(T[k]).select("*").order("cree_le", { ascending: false })));
+      for (const x of r) if (x.error) throw x.error;
+      [S.decisions, S.valeurs] = r.map((x) => x.data || []);
     },
-    async insert(row) {
-      if (!S.cloud) { const d = Local.read(), r = Object.assign({ id: uid(), cree_le: new Date().toISOString() }, row); d.decisions.unshift(r); Local.write(d); return r; }
-      const c = await LensCloud.client(); const { data, error } = await c.from(TABLE).insert(row).select().single(); if (error) throw error; return data;
+    async insert(k, row) {
+      if (!S.cloud) { const d = Local.read(), r = Object.assign({ id: uid(), cree_le: new Date().toISOString() }, row); d[k].unshift(r); Local.write(d); return r; }
+      const c = await LensCloud.client(); const { data, error } = await c.from(T[k]).insert(row).select().single(); if (error) throw error; return data;
     },
   };
 
   // ───────────────────────── affichage ─────────────────────────
+  function route() {
+    const h = location.hash.slice(1); S.vue = VUES.includes(h) ? h : "decisions";
+    VUES.forEach((v) => { $("#v-" + v).hidden = v !== S.vue; });
+    $$(".side-nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === S.vue));
+    $("#app").classList.remove("menu");
+  }
   function render() {
     $("#rows").innerHTML = S.decisions.length
       ? S.decisions.map((d) => "<tr><td class=\"t\">" + esc(d.decision) + "</td><td>" + esc(CATEGORIES[d.categorie] || d.categorie) + "</td><td>" + esc(TYPES[d.type] || d.type) + "</td><td>" + ouiNon(d.principes) + '</td><td class="chips">' + chips(d.sources) + "</td><td>" + ouiNon(d.priere) + '</td><td class="txt">' + esc(d.reponse) + "</td></tr>").join("")
       : '<tr><td colspan="7" class="empty-state">Aucune décision inscrite.</td></tr>';
     const toutes = [...new Set(S.decisions.flatMap((d) => d.sources || []))].sort((a, b) => a.localeCompare(b, "fr"));
     $("#src-list").innerHTML = toutes.map((t) => '<option value="' + esc(t) + '">').join("");
+
+    $("#val-rows").innerHTML = S.valeurs.length
+      ? S.valeurs.map((v) => '<tr><td class="t">' + esc(v.valeur) + "</td>" + [1, 2, 3, 4, 5].map((i) => "<td>" + ouiNon(v["q" + i]) + "</td>").join("") + "</tr>").join("")
+      : '<tr><td colspan="6" class="empty-state">Aucune valeur inscrite.</td></tr>';
+  }
+  function setup() {
+    $("#view").innerHTML = '<div class="card setup"><h1 class="title">Une dernière étape</h1><p class="sub">La base en ligne n’a pas encore les tables de Personal Growth.</p><ol>' +
+      "<li>Ouvrez Supabase → projet « Lens Diagnostic » → <b>SQL Editor</b>.</li><li>Collez le contenu du fichier <code>supabase/growth.sql</code> du dépôt <code>groupe-lounici-erp</code>, puis <b>Run</b>.</li><li>Rechargez cette page.</li></ol></div>";
+  }
+  function bloque(titre, texte) {
+    $("#view").innerHTML = '<div class="card setup"><h1 class="title">' + esc(titre) + '</h1><p class="sub">' + esc(texte) + '</p><p style="margin-top:16px"><a class="btn black" href="index.html">Se connecter</a></p></div>';
   }
 
   // ───────────────────────── étiquettes « source » ─────────────────────────
@@ -71,18 +98,16 @@
       box.addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) this.remove(+b.dataset.i); else inp.focus(); });
     },
   };
-  function setup() {
-    $("#view").innerHTML = '<div class="card setup"><h1 class="title">Une dernière étape</h1><p class="sub">La base en ligne n’a pas encore la table de Personal Growth.</p><ol>' +
-      "<li>Ouvrez Supabase → projet « Lens Diagnostic » → <b>SQL Editor</b>.</li><li>Collez le contenu du fichier <code>supabase/growth.sql</code> du dépôt <code>groupe-lounici-erp</code>, puis <b>Run</b>.</li><li>Rechargez cette page.</li></ol></div>";
-  }
-  function bloque(titre, texte) {
-    $("#view").innerHTML = '<div class="card setup"><h1 class="title">' + esc(titre) + '</h1><p class="sub">' + esc(texte) + '</p><p style="margin-top:16px"><a class="btn black" href="index.html">Se connecter</a></p></div>';
-  }
 
   // ───────────────────────── inscription ─────────────────────────
-  async function inscrire(e) {
-    e.preventDefault();
-    const f = new FormData(e.target);
+  async function enregistrer(k, row, dlg, msg) {
+    sync(1);
+    try { const r = await Store.insert(k, row); S[k].unshift(r); render(); dlg.close(); toast(msg); }
+    catch (err) { console.error(err); toast("Inscription impossible : " + (err.message || err), false); }
+    finally { sync(-1); }
+  }
+  function inscrireDecision(e) {
+    e.preventDefault(); const f = new FormData(e.target);
     const row = {
       decision: String(f.get("decision") || "").trim(),
       categorie: f.get("categorie"), type: f.get("type"),
@@ -91,21 +116,32 @@
       priere: f.get("priere") === "oui",
       reponse: String(f.get("reponse") || "").trim() || null,
     };
-    if (!row.decision) return;
-    sync(1);
-    try { const r = await Store.insert(row); S.decisions.unshift(r); render(); $("#form-dlg").close(); toast("Décision inscrite"); }
-    catch (err) { console.error(err); toast("Inscription impossible : " + (err.message || err), false); }
-    finally { sync(-1); }
+    if (row.decision) enregistrer("decisions", row, $("#form-dlg"), "Décision inscrite");
+  }
+  function inscrireValeur(e) {
+    e.preventDefault(); const f = new FormData(e.target);
+    const row = { valeur: String(f.get("valeur") || "").trim() };
+    QUESTIONS.forEach((_, i) => { row["q" + (i + 1)] = f.get("q" + (i + 1)) === "oui"; });
+    if (row.valeur) enregistrer("valeurs", row, $("#val-dlg"), "Valeur inscrite");
   }
 
   // ───────────────────────── démarrage ─────────────────────────
   async function start() {
     $("#side-scrim").onclick = $("#side-close").onclick = () => $("#app").classList.remove("menu");
     $("#menu-btn").onclick = () => $("#app").classList.add("menu");
-    $("#dec-form").onsubmit = inscrire; Tags.init();
+    window.addEventListener("hashchange", route);
+
+    // questions des valeurs : légende au-dessus du tableau et champs Oui / Non du formulaire
+    $("#val-questions").innerHTML = QUESTIONS.map((q) => "<li>" + esc(q) + "</li>").join("");
+    $("#val-form-questions").innerHTML = QUESTIONS.map((q, i) => { const n = i + 1; return '<div class="fl full">' + n + ". " + esc(q) + '<div class="seg"><input type="radio" name="q' + n + '" id="q' + n + '-oui" value="oui" required><label for="q' + n + '-oui">Oui</label><input type="radio" name="q' + n + '" id="q' + n + '-non" value="non"><label for="q' + n + '-non">Non</label></div></div>'; }).join("");
+
+    $("#dec-form").onsubmit = inscrireDecision; Tags.init();
     $("#add-btn").onclick = () => { $("#dec-form").reset(); Tags.clear(); $("#form-dlg").showModal(); $("[name=decision]").focus(); };
     $("#cancel-btn").onclick = () => $("#form-dlg").close();
-    $("#form-dlg").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+    $("#val-form").onsubmit = inscrireValeur;
+    $("#add-val-btn").onclick = () => { $("#val-form").reset(); $("#val-dlg").showModal(); $("[name=valeur]").focus(); };
+    $("#val-cancel-btn").onclick = () => $("#val-dlg").close();
+    $$("dialog.modal").forEach((d) => d.addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }));
 
     if (S.cloud) {
       try { S.me = await LensCloud.me(); } catch (e) { console.error(e); }
@@ -115,7 +151,7 @@
 
     sync(0);
     try { await Store.load(); } catch (e) { if (tableManquante(e)) return setup(); console.error(e); toast("Lecture impossible : " + (e.message || e), false); }
-    render();
+    route(); render();
   }
   start();
 })();

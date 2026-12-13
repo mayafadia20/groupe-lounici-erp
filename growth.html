@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- même système visuel que Projets et CRM -->
   <link rel="stylesheet" href="projets.css?v=1">
-  <link rel="stylesheet" href="growth.css?v=3">
+  <link rel="stylesheet" href="growth.css?v=4">
   <script src="lens-config.js?v=1"></script>
   <script src="lens-cloud.js?v=2"></script>
   <script>
@@ -21,7 +21,7 @@
     (function () { var ok = false; try { ok = (window.LensCloud && LensCloud.enabled) ? LensCloud.hasLocalSession() : sessionStorage.getItem("portail") === "1"; } catch (e) {} if (!ok) location.replace("index.html"); })();
   </script>
 </head>
-<!-- Personal Growth : matrice de décision. Données privées à chaque compte (table pg_decisions, supabase/growth.sql). -->
+<!-- Personal Growth : matrice de décision et valeurs. Données privées à chaque compte (tables pg_decisions et pg_valeurs, supabase/growth.sql). -->
 <body>
 
 <div class="app" id="app">
@@ -34,7 +34,8 @@
       <button class="icon-btn side-close" id="side-close" type="button" aria-label="Fermer le menu">×</button>
     </div>
     <nav class="side-nav" aria-label="Vues">
-      <a href="#" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9 9.5V20M15 9.5V20"/></svg>Matrice de décision</a>
+      <a href="#decisions" data-nav="decisions"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9 9.5V20M15 9.5V20"/></svg>Matrice de décision</a>
+      <a href="#valeurs" data-nav="valeurs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Valeurs</a>
     </nav>
     <ul class="proj-list"></ul>
     <div class="side-foot">
@@ -50,14 +51,28 @@
       <span class="sync" id="sync"></span>
     </header>
     <div class="view" id="view">
-      <div class="page-head"><div><h1 class="title">Matrice de décision</h1></div><div class="actions"><button class="btn black" id="add-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
 
-      <div class="table-wrap" id="table-wrap">
-        <table class="tasks dec">
-          <thead><tr><th>Décision</th><th>Catégorie</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
+      <section id="v-decisions">
+        <div class="page-head"><div><h1 class="title">Matrice de décision</h1></div><div class="actions"><button class="btn black" id="add-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
+        <div class="table-wrap">
+          <table class="tasks dec">
+            <thead><tr><th>Décision</th><th>Catégorie</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="v-valeurs" hidden>
+        <div class="page-head"><div><h1 class="title">Valeurs</h1></div><div class="actions"><button class="btn black" id="add-val-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
+        <ol class="questions" id="val-questions"></ol>
+        <div class="table-wrap">
+          <table class="tasks val">
+            <thead><tr><th>Valeur</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+            <tbody id="val-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
     </div>
   </main>
 </div>
@@ -90,9 +105,18 @@
   </form>
 </dialog>
 
+<dialog class="modal wide" id="val-dlg" aria-label="Nouvelle valeur">
+  <form id="val-form" class="dec-form">
+    <h3 class="full">Nouvelle valeur</h3>
+    <label class="fl full">Valeur<input name="valeur" required autocomplete="off"></label>
+    <div class="full" id="val-form-questions"></div>
+    <div class="full m-foot"><button class="btn" type="button" id="val-cancel-btn">Annuler</button><button class="btn black" type="submit">Inscrire</button></div>
+  </form>
+</dialog>
+
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <datalist id="src-list"></datalist>
 
-<script src="growth.js?v=3"></script>
+<script src="growth.js?v=4"></script>
 </body>
 </html>

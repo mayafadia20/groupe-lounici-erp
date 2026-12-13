@@ -1,4 +1,4 @@
--- Personal Growth (ERP Groupe Lounici) — matrice de décision. À coller dans SQL Editor du projet « Lens Diagnostic », puis Run.
+-- Personal Growth (ERP Groupe Lounici) — matrice de décision et valeurs. À coller dans SQL Editor du projet « Lens Diagnostic », puis Run.
 -- Réexécutable sans risque. Chaque personne connectée ne voit et ne modifie que ses propres décisions (user_id = auth.uid()).
 
 create table if not exists public.pg_decisions (
@@ -27,3 +27,21 @@ alter table public.pg_decisions enable row level security;
 drop policy if exists "pg_decisions_moi" on public.pg_decisions;
 create policy "pg_decisions_moi" on public.pg_decisions for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 grant select, insert, update, delete on public.pg_decisions to authenticated;
+
+-- ───── Valeurs : une valeur et cinq questions Oui / Non ─────
+create table if not exists public.pg_valeurs (
+  id        uuid primary key default gen_random_uuid(),
+  user_id   uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  valeur    text not null,
+  q1        boolean not null,   -- Est-ce que je continuerais à la valoriser si personne ne m'observait ?
+  q2        boolean not null,   -- Est-ce que sa violation provoque un sentiment profond de désalignement en moi ?
+  q3        boolean not null,   -- Suis-je disposée à faire des sacrifices pour la préserver ?
+  q4        boolean not null,   -- Est-ce que j'admire cette valeur chez les autres ?
+  q5        boolean not null,   -- Est-ce qu'elle donne du sens à mes décisions ?
+  cree_le   timestamptz not null default now()
+);
+create index if not exists pg_valeurs_user_idx on public.pg_valeurs (user_id, cree_le desc);
+alter table public.pg_valeurs enable row level security;
+drop policy if exists "pg_valeurs_moi" on public.pg_valeurs;
+create policy "pg_valeurs_moi" on public.pg_valeurs for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.pg_valeurs to authenticated;

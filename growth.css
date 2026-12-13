@@ -44,3 +44,10 @@ table.val td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2);
 #tarte .part { stroke: var(--card, #fff); stroke-width: 2; }
 #tarte .trait { stroke: var(--ink-2); stroke-width: 1; }
 #tarte .nom { font-size: 14px; font-weight: 500; fill: var(--ink); stroke: none; }
+
+/* convictions : citations en cartes, disposées en colonnes comme un kanban */
+.kanban { columns: 2; column-gap: 16px; max-width: 900px; }
+@media (max-width: 720px) { .kanban { columns: 1; } }
+.quote { break-inside: avoid; margin: 0 0 16px; padding: 22px 24px 24px; border-radius: var(--r-card); background: var(--card); position: relative; }
+.quote .qm { position: absolute; top: 10px; right: 20px; font-size: 44px; line-height: 1; color: #c9c9ce; font-family: Georgia, "Times New Roman", serif; }
+.quote p { margin: 0; padding-right: 36px; font-size: 15px; line-height: 1.6; color: var(--ink); }

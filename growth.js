@@ -13,7 +13,11 @@
     "Est-ce que j’admire cette valeur chez les autres ?",
     "Est-ce qu’elle donne du sens à mes décisions ?",
   ];
-  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs" }, VUES = ["decisions", "valeurs", "dimensions", "besoins"];
+  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs" }, VUES = ["decisions", "valeurs", "dimensions", "besoins", "convictions"];
+  const CONVICTIONS = [
+    "Je crois que les mauvais événements de la vie sont une opportunité d’apprentissage pour nous permettre de shifter de saison/chapitre",
+    "Je crois qu’être aligné avec ses valeurs et principes permet de se regarder dans le miroir malgré tout",
+  ];
   const BESOINS = ["La reconnaissance", "L’accomplissement", "L’attribution"];
   // dimensions de la tarte : nom et couleur (palette catégorielle validée, six teintes dans un ordre fixe)
   const DIMENSIONS = [
@@ -155,6 +159,7 @@
     window.addEventListener("hashchange", route);
     tarte();
     $("#bes-rows").innerHTML = BESOINS.map((b) => '<tr><td class="t">' + esc(b) + "</td></tr>").join("");
+    $("#conv-cards").innerHTML = CONVICTIONS.map((c) => '<blockquote class="quote"><span class="qm" aria-hidden="true">“</span><p>' + esc(c) + "</p></blockquote>").join("");
 
     // questions des valeurs : en-têtes du tableau (le texte complet apparaît au survol) et champs Oui / Non du formulaire
     $("#val-heads").outerHTML = QUESTIONS.map((q, i) => '<th title="' + esc(q) + '">' + (i + 1) + "</th>").join("");

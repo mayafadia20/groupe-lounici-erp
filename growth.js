@@ -13,7 +13,12 @@
     "Est-ce que j’admire cette valeur chez les autres ?",
     "Est-ce qu’elle donne du sens à mes décisions ?",
   ];
-  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs" }, VUES = ["decisions", "valeurs"];
+  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs" }, VUES = ["decisions", "valeurs", "dimensions"];
+  // dimensions de la tarte : nom et couleur (palette catégorielle validée, six teintes dans un ordre fixe)
+  const DIMENSIONS = [
+    ["Identité", "#257de0"], ["Physique", "#f47230"], ["Spirituelle", "#00b894"],
+    ["Professionnelle", "#f2a600"], ["Sociale et Famille", "#ee7fac"], ["Intellectuelle et créative", "#008a17"],
+  ];
 
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -42,7 +47,7 @@
     async load() {
       if (!S.cloud) { const d = Local.read(); S.decisions = d.decisions; S.valeurs = d.valeurs; return; }
       const c = await LensCloud.client();
-      const r = await Promise.all(VUES.map((k) => c.from(T[k]).select("*").order("cree_le", { ascending: false })));
+      const r = await Promise.all(Object.keys(T).map((k) => c.from(T[k]).select("*").order("cree_le", { ascending: false })));
       for (const x of r) if (x.error) throw x.error;
       [S.decisions, S.valeurs] = r.map((x) => x.data || []);
     },
@@ -128,11 +133,26 @@
     if (row.valeur) enregistrer("valeurs", row, $("#val-dlg"), "Valeur inscrite");
   }
 
+  // ───────────────────────── tarte des dimensions ─────────────────────────
+  // six parts égales ; chaque part porte son nom à l'extérieur, relié par un trait
+  function tarte() {
+    const cx = 320, cy = 200, r = 140, n = DIMENSIONS.length, pas = (2 * Math.PI) / n, pt = (a, d) => [cx + d * Math.cos(a), cy + d * Math.sin(a)];
+    $("#tarte").innerHTML = DIMENSIONS.map(([nom, coul], i) => {
+      const a0 = -Math.PI / 2 + i * pas, a1 = a0 + pas, am = a0 + pas / 2;
+      const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r), [lx, ly] = pt(am, r + 12), [tx, ty] = pt(am, r + 26);
+      const droite = Math.cos(am) > 0.01, anchor = Math.abs(Math.cos(am)) < 0.01 ? "middle" : droite ? "start" : "end";
+      return '<path class="part" d="M' + cx + " " + cy + "L" + x0.toFixed(1) + " " + y0.toFixed(1) + "A" + r + " " + r + " 0 0 1 " + x1.toFixed(1) + " " + y1.toFixed(1) + 'Z" fill="' + coul + '"><title>' + esc(nom) + "</title></path>" +
+        '<line class="trait" x1="' + pt(am, r).map((v) => v.toFixed(1)).join('" y1="') + '" x2="' + lx.toFixed(1) + '" y2="' + ly.toFixed(1) + '"/>' +
+        '<text class="nom" x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '" dominant-baseline="middle">' + esc(nom) + "</text>";
+    }).join("");
+  }
+
   // ───────────────────────── démarrage ─────────────────────────
   async function start() {
     $("#side-scrim").onclick = $("#side-close").onclick = () => $("#app").classList.remove("menu");
     $("#menu-btn").onclick = () => $("#app").classList.add("menu");
     window.addEventListener("hashchange", route);
+    tarte();
 
     // questions des valeurs : en-têtes du tableau (le texte complet apparaît au survol) et champs Oui / Non du formulaire
     $("#val-heads").outerHTML = QUESTIONS.map((q, i) => '<th title="' + esc(q) + '">' + (i + 1) + "</th>").join("");

@@ -13,7 +13,8 @@
     "Est-ce que j’admire cette valeur chez les autres ?",
     "Est-ce qu’elle donne du sens à mes décisions ?",
   ];
-  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs" }, VUES = ["decisions", "valeurs", "dimensions"];
+  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs" }, VUES = ["decisions", "valeurs", "dimensions", "besoins"];
+  const BESOINS = ["La reconnaissance", "L’accomplissement", "L’attribution"];
   // dimensions de la tarte : nom et couleur (palette catégorielle validée, six teintes dans un ordre fixe)
   const DIMENSIONS = [
     ["Identité", "#257de0"], ["Physique", "#f47230"], ["Spirituelle", "#00b894"],
@@ -153,6 +154,7 @@
     $("#menu-btn").onclick = () => $("#app").classList.add("menu");
     window.addEventListener("hashchange", route);
     tarte();
+    $("#bes-rows").innerHTML = BESOINS.map((b) => '<tr><td class="t">' + esc(b) + "</td></tr>").join("");
 
     // questions des valeurs : en-têtes du tableau (le texte complet apparaît au survol) et champs Oui / Non du formulaire
     $("#val-heads").outerHTML = QUESTIONS.map((q, i) => '<th title="' + esc(q) + '">' + (i + 1) + "</th>").join("");

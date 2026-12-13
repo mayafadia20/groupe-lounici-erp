@@ -17,6 +17,7 @@
   const CONVICTIONS = [
     "Je crois que les mauvais événements de la vie sont une opportunité d’apprentissage pour nous permettre de shifter de saison/chapitre",
     "Je crois qu’être aligné avec ses valeurs et principes permet de se regarder dans le miroir malgré tout",
+    "Je crois que l’amour doit être exprimé pleinement et sincèrement, sans retenue ni calcul. Cependant, lorsque cet amour n’est pas accueilli ou partagé, il faut savoir se retirer avec dignité",
   ];
   // convictions par dimension : une colonne par dimension
   const CONVICTIONS_DIM = [

@@ -1,4 +1,4 @@
--- Personal Growth (ERP Groupe Lounici) — matrice de décision et valeurs. À coller dans SQL Editor du projet « Lens Diagnostic », puis Run.
+-- Personal Growth (ERP Groupe Lounici) — dimensions, matrice de décision, valeurs, besoins et convictions. À coller dans SQL Editor du projet « Lens Diagnostic », puis Run.
 -- Réexécutable sans risque. Chaque personne connectée ne voit et ne modifie que ses propres décisions (user_id = auth.uid()).
 
 create table if not exists public.pg_decisions (
@@ -40,6 +40,7 @@ create table if not exists public.pg_valeurs (
   id        uuid primary key default gen_random_uuid(),
   user_id   uuid not null default auth.uid() references auth.users(id) on delete cascade,
   valeur    text not null,
+  dimension text,               -- une des dimensions de la page Dimensions
   origine   text,               -- d'où vient cette valeur, en une phrase
   q1        boolean not null,   -- Est-ce que je continuerais à la valoriser si personne ne m'observait ?
   q2        boolean not null,   -- Est-ce que sa violation provoque un sentiment profond de désalignement en moi ?
@@ -60,7 +61,8 @@ alter table public.pg_valeurs
   add column if not exists q3_n int check (q3_n between 1 and 5),
   add column if not exists q4_n int check (q4_n between 1 and 5),
   add column if not exists q5_n int check (q5_n between 1 and 5),
-  add column if not exists origine text;
+  add column if not exists origine text,
+  add column if not exists dimension text;
 create index if not exists pg_valeurs_user_idx on public.pg_valeurs (user_id, cree_le desc);
 alter table public.pg_valeurs enable row level security;
 drop policy if exists "pg_valeurs_moi" on public.pg_valeurs;
@@ -72,9 +74,13 @@ create table if not exists public.pg_convictions (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
   conviction  text not null,
-  dimension   text not null,   -- Personnelle, Physique, Spirituelle, Professionnelle, Sociale, Intellectuelle
+  dimension   text not null,   -- une des dimensions de la page Dimensions
   cree_le     timestamptz not null default now()
 );
+-- migration : anciens noms de colonnes ramenés aux dimensions
+update public.pg_convictions set dimension = 'Identité' where dimension = 'Personnelle';
+update public.pg_convictions set dimension = 'Sociale et Famille' where dimension = 'Sociale';
+update public.pg_convictions set dimension = 'Intellectuelle et créative' where dimension = 'Intellectuelle';
 create index if not exists pg_convictions_user_idx on public.pg_convictions (user_id, cree_le desc);
 alter table public.pg_convictions enable row level security;
 drop policy if exists "pg_convictions_moi" on public.pg_convictions;
@@ -86,9 +92,11 @@ create table if not exists public.pg_besoins (
   id           uuid primary key default gen_random_uuid(),
   user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
   besoin       text not null,
+  dimension    text,            -- une des dimensions de la page Dimensions
   description  text,
   cree_le      timestamptz not null default now()
 );
+alter table public.pg_besoins add column if not exists dimension text;
 create index if not exists pg_besoins_user_idx on public.pg_besoins (user_id, cree_le desc);
 alter table public.pg_besoins enable row level security;
 drop policy if exists "pg_besoins_moi" on public.pg_besoins;

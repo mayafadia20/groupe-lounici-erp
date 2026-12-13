@@ -27,8 +27,9 @@ table.dec tbody tr { cursor: default; }
 @media (max-width: 860px) { .dec-form { grid-template-columns: 1fr; } }
 
 /* valeurs : colonnes 1 à 5 = les cinq questions (texte complet au survol de l'en-tête) */
-table.val { min-width: 640px; }
-table.val th:not(:first-child), table.val td:not(:first-child) { text-align: center; width: 72px; }
+table.val { min-width: 760px; }
+table.val th:nth-child(n+3), table.val td:nth-child(n+3) { text-align: center; width: 72px; }
+table.val td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2); }
 .dec-form .fl .seg { margin-top: 2px; }
 
 /* valeurs : à côté de chaque Oui / Non, à quel point (1 = un peu, 5 = tout à fait) */

@@ -66,8 +66,8 @@
     $("#src-list").innerHTML = toutes.map((t) => '<option value="' + esc(t) + '">').join("");
 
     $("#val-rows").innerHTML = S.valeurs.length
-      ? S.valeurs.map((v) => '<tr><td class="t">' + esc(v.valeur) + "</td>" + [1, 2, 3, 4, 5].map((i) => "<td>" + ouiNon(v["q" + i]) + (v["q" + i + "_n"] ? '<small class="deg-n">' + v["q" + i + "_n"] + "/5</small>" : "") + "</td>").join("") + "</tr>").join("")
-      : '<tr><td colspan="6" class="empty-state">Aucune valeur inscrite.</td></tr>';
+      ? S.valeurs.map((v) => '<tr><td class="t">' + esc(v.valeur) + '</td><td class="txt">' + esc(v.origine) + "</td>" + [1, 2, 3, 4, 5].map((i) => "<td>" + ouiNon(v["q" + i]) + (v["q" + i + "_n"] ? '<small class="deg-n">' + v["q" + i + "_n"] + "/5</small>" : "") + "</td>").join("") + "</tr>").join("")
+      : '<tr><td colspan="7" class="empty-state">Aucune valeur inscrite.</td></tr>';
   }
   function setup() {
     $("#view").innerHTML = '<div class="card setup"><h1 class="title">Une dernière étape</h1><p class="sub">La base en ligne n’a pas encore les tables de Personal Growth.</p><ol>' +
@@ -120,7 +120,7 @@
   }
   function inscrireValeur(e) {
     e.preventDefault(); const f = new FormData(e.target);
-    const row = { valeur: String(f.get("valeur") || "").trim() };
+    const row = { valeur: String(f.get("valeur") || "").trim(), origine: String(f.get("origine") || "").trim() || null };
     QUESTIONS.forEach((_, i) => { const n = i + 1; row["q" + n] = f.get("q" + n) === "oui"; row["q" + n + "_n"] = +f.get("q" + n + "_n") || null; });
     if (row.valeur) enregistrer("valeurs", row, $("#val-dlg"), "Valeur inscrite");
   }

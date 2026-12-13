@@ -167,18 +167,26 @@
     if (row.valeur) enregistrer("valeurs", row, $("#val-dlg"), "Valeur inscrite");
   }
 
-  // ───────────────────────── tarte des dimensions ─────────────────────────
-  // six parts égales ; chaque part porte son nom à l'extérieur, relié par un trait
+  // ───────────────────────── cercles des dimensions ─────────────────────────
+  // un grand cercle « Dimensions » au centre, six cercles en arc au-dessus, chacun relié au centre par un trait terminé par un point
   function tarte() {
-    const cx = 320, cy = 200, r = 140, n = DIMENSIONS.length, pas = (2 * Math.PI) / n, pt = (a, d) => [cx + d * Math.cos(a), cy + d * Math.sin(a)];
-    $("#tarte").innerHTML = DIMENSIONS.map(([nom, coul], i) => {
-      const a0 = -Math.PI / 2 + i * pas, a1 = a0 + pas, am = a0 + pas / 2;
-      const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r), [lx, ly] = pt(am, r + 12), [tx, ty] = pt(am, r + 26);
-      const droite = Math.cos(am) > 0.01, anchor = Math.abs(Math.cos(am)) < 0.01 ? "middle" : droite ? "start" : "end";
-      return '<path class="part" d="M' + cx + " " + cy + "L" + x0.toFixed(1) + " " + y0.toFixed(1) + "A" + r + " " + r + " 0 0 1 " + x1.toFixed(1) + " " + y1.toFixed(1) + 'Z" fill="' + coul + '"><title>' + esc(nom) + "</title></path>" +
-        '<line class="trait" x1="' + pt(am, r).map((v) => v.toFixed(1)).join('" y1="') + '" x2="' + lx.toFixed(1) + '" y2="' + ly.toFixed(1) + '"/>' +
-        '<text class="nom" x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '" dominant-baseline="middle">' + esc(nom) + "</text>";
+    const cx = 450, cy = 440, R = 330, rc = 96, rs = 66, f = (v) => v.toFixed(1);
+    const angles = [165, 135, 105, 75, 45, 15].map((d) => (d * Math.PI) / 180);
+    const sat = DIMENSIONS.map(([nom, coul], i) => {
+      const a = angles[i], sx = cx + R * Math.cos(a), sy = cy - R * Math.sin(a);
+      const ex = cx + (rc + 26) * Math.cos(a), ey = cy - (rc + 26) * Math.sin(a); // point au bout du trait, près du centre
+      const lignes = nom.split(" et ").map((t, j, l) => (j < l.length - 1 ? t + " et" : t));
+      const texte = lignes.map((t, j) => '<tspan x="' + f(sx) + '" dy="' + (j ? 15 : lignes.length > 1 ? -4 : 2) + '">' + esc(t) + "</tspan>").join("");
+      return '<path class="lien" d="M' + f(sx) + " " + f(sy + rs) + "V" + f(sy + rs + 40) + "L" + f(ex) + " " + f(ey) + '"/>' +
+        '<circle class="bout" cx="' + f(ex) + '" cy="' + f(ey) + '" r="9"/>' +
+        '<g class="sat"><circle cx="' + f(sx) + '" cy="' + f(sy) + '" r="' + rs + '"/>' +
+        '<text class="nom" x="' + f(sx) + '" y="' + f(sy) + '" text-anchor="middle">' + texte + "</text>" +
+        '<circle class="pastille" cx="' + f(sx) + '" cy="' + f(sy + (lignes.length > 1 ? 30 : 22)) + '" r="4" fill="' + coul + '"/></g>';
     }).join("");
+    const pastilles = DIMENSIONS.map(([nom, coul], i) => '<circle cx="' + f(cx - 32 + i * 13) + '" cy="' + f(cy + 22) + '" r="4.5" fill="' + coul + '"><title>' + esc(nom) + "</title></circle>").join("");
+    $("#tarte").innerHTML = sat +
+      '<g class="centre"><circle cx="' + cx + '" cy="' + cy + '" r="' + rc + '"/>' +
+      '<text class="titre" x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle">Dimensions</text>' + pastilles + "</g>";
   }
 
   // ───────────────────────── démarrage ─────────────────────────

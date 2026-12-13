@@ -131,8 +131,8 @@
     $("#menu-btn").onclick = () => $("#app").classList.add("menu");
     window.addEventListener("hashchange", route);
 
-    // questions des valeurs : légende au-dessus du tableau et champs Oui / Non du formulaire
-    $("#val-questions").innerHTML = QUESTIONS.map((q) => "<li>" + esc(q) + "</li>").join("");
+    // questions des valeurs : en-têtes du tableau (le texte complet apparaît au survol) et champs Oui / Non du formulaire
+    $("#val-heads").outerHTML = QUESTIONS.map((q, i) => '<th title="' + esc(q) + '">' + (i + 1) + "</th>").join("");
     $("#val-form-questions").innerHTML = QUESTIONS.map((q, i) => { const n = i + 1; return '<div class="fl full">' + n + ". " + esc(q) + '<div class="seg"><input type="radio" name="q' + n + '" id="q' + n + '-oui" value="oui" required><label for="q' + n + '-oui">Oui</label><input type="radio" name="q' + n + '" id="q' + n + '-non" value="non"><label for="q' + n + '-non">Non</label></div></div>'; }).join("");
 
     $("#dec-form").onsubmit = inscrireDecision; Tags.init();

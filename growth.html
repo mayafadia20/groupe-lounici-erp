@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- même système visuel que Projets et CRM -->
   <link rel="stylesheet" href="projets.css?v=1">
-  <link rel="stylesheet" href="growth.css?v=4">
+  <link rel="stylesheet" href="growth.css?v=5">
   <script src="lens-config.js?v=1"></script>
   <script src="lens-cloud.js?v=2"></script>
   <script>
@@ -64,10 +64,9 @@
 
       <section id="v-valeurs" hidden>
         <div class="page-head"><div><h1 class="title">Valeurs</h1></div><div class="actions"><button class="btn black" id="add-val-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
-        <ol class="questions" id="val-questions"></ol>
         <div class="table-wrap">
           <table class="tasks val">
-            <thead><tr><th>Valeur</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+            <thead><tr><th>Valeur</th><th id="val-heads" colspan="5"></th></tr></thead>
             <tbody id="val-rows"></tbody>
           </table>
         </div>
@@ -117,6 +116,6 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <datalist id="src-list"></datalist>
 
-<script src="growth.js?v=4"></script>
+<script src="growth.js?v=5"></script>
 </body>
 </html>

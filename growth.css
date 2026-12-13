@@ -26,8 +26,7 @@ table.dec tbody tr { cursor: default; }
 .non { color: var(--red); font-weight: 500; }
 @media (max-width: 860px) { .dec-form { grid-template-columns: 1fr; } }
 
-/* valeurs : les cinq questions, numérotées comme les colonnes du tableau */
-.questions { margin: 0 0 14px 18px; display: grid; gap: 4px; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+/* valeurs : colonnes 1 à 5 = les cinq questions (texte complet au survol de l'en-tête) */
 table.val { min-width: 640px; }
 table.val th:not(:first-child), table.val td:not(:first-child) { text-align: center; width: 72px; }
 .dec-form .fl .seg { margin-top: 2px; }

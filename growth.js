@@ -18,6 +18,34 @@
     "Je crois que les mauvais événements de la vie sont une opportunité d’apprentissage pour nous permettre de shifter de saison/chapitre",
     "Je crois qu’être aligné avec ses valeurs et principes permet de se regarder dans le miroir malgré tout",
   ];
+  // convictions par dimension : une colonne par dimension
+  const CONVICTIONS_DIM = [
+    ["Personnelle", [
+      "Je crois que ma vocation est de contribuer à l’amélioration de la vie des autres.",
+      "Je crois qu’il est possible de construire une vie harmonieuse sans devoir constamment souffrir.",
+      "Je crois que nous avons la capacité de transformer notre existence lorsque nous comprenons comment agir",
+    ]],
+    ["Physique", [
+      "Je crois que mon corps est un temple dont j’ai la responsabilité de prendre soin.",
+    ]],
+    ["Spirituelle", [
+      "Je crois que Dieu ne fait rien sans raison.",
+      "Je crois avoir une vocation spirituelle particulière et une sensibilité à ce que je perçois comme des messages divins.",
+    ]],
+    ["Professionnelle", [
+      "Je crois que la réussite repose davantage sur un travail intelligent et structuré que sur l’acharnement",
+      "Je crois que la richesse est un instrument de liberté et non une fin en soi.",
+      "Je crois que la richesse constitue un levier pour améliorer le monde, au-delà de mon confort personnel",
+    ]],
+    ["Sociale", [
+      "Je crois que ma mère me porte un amour inconditionnel.",
+      "Je crois que ma famille proche souhaite sincèrement mon bien.",
+    ]],
+    ["Intellectuelle", [
+      "Je crois que la connaissance est une grande source de pouvoir.",
+      "Je crois que notre capacité à créer et à exprimer notre singularité est ce qui nous rend uniques.",
+    ]],
+  ];
   const BESOINS = ["La reconnaissance", "L’accomplissement", "L’attribution"];
   // dimensions de la tarte : nom et couleur (palette catégorielle validée, six teintes dans un ordre fixe)
   const DIMENSIONS = [
@@ -159,7 +187,9 @@
     window.addEventListener("hashchange", route);
     tarte();
     $("#bes-rows").innerHTML = BESOINS.map((b) => '<tr><td class="t">' + esc(b) + "</td></tr>").join("");
-    $("#conv-cards").innerHTML = CONVICTIONS.map((c) => '<blockquote class="quote"><span class="qm" aria-hidden="true">“</span><p>' + esc(c) + "</p></blockquote>").join("");
+    const citation = (c) => '<blockquote class="quote"><span class="qm" aria-hidden="true">“</span><p>' + esc(c) + "</p></blockquote>";
+    $("#conv-cards").innerHTML = CONVICTIONS.map(citation).join("");
+    $("#conv-dims").innerHTML = CONVICTIONS_DIM.map(([dim, l]) => '<div class="dim-col"><h2 class="col-t">' + esc(dim) + "</h2>" + l.map(citation).join("") + "</div>").join("");
 
     // questions des valeurs : en-têtes du tableau (le texte complet apparaît au survol) et champs Oui / Non du formulaire
     $("#val-heads").outerHTML = QUESTIONS.map((q, i) => '<th title="' + esc(q) + '">' + (i + 1) + "</th>").join("");

@@ -41,6 +41,8 @@ table.val td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2);
 
 /* dimensions : cercles blancs en relief sur le fond, traits terminés par un point */
 #tarte { display: block; width: 100%; max-width: 860px; height: auto; margin: 0 auto; }
+#tarte .sat { cursor: pointer; }
+#tarte .sat:hover circle:first-child { fill: #f6f6f8; }
 #tarte .sat circle:first-child, #tarte .centre circle:first-child, #tarte .bout { fill: #fff; stroke: none; filter: drop-shadow(0 6px 14px rgba(10,10,10,.14)); }
 #tarte .lien { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 3px 6px rgba(10,10,10,.12)); }
 #tarte text { stroke: none; fill: var(--ink); }
@@ -57,3 +59,12 @@ table.val td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2);
 .kanban.cols { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: none; }
 .kanban.cols .dim-col { display: flex; flex-direction: column; }
 .kanban.cols .col-t { margin: 0 0 10px; padding: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+
+/* page d'une dimension : retour, titre avec sa pastille, quatre blocs */
+.retour { display: inline-block; margin-bottom: 6px; font-size: 13px; color: var(--muted); text-decoration: none; }
+.retour:hover { color: var(--ink); }
+.dim-titre { display: flex; align-items: center; gap: 12px; }
+.dim-point { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.dim-blocs { display: grid; gap: 22px; }
+.dim-bloc h2 { margin: 0 0 10px; padding: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+.dim-bloc .empty-state { margin: 0; padding: 18px 20px; border-radius: var(--r-card); background: var(--card); color: var(--muted); font-size: 14px; }

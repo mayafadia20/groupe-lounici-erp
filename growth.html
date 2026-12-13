@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- même système visuel que Projets et CRM -->
   <link rel="stylesheet" href="projets.css?v=1">
-  <link rel="stylesheet" href="growth.css?v=15">
+  <link rel="stylesheet" href="growth.css?v=16">
   <script src="lens-config.js?v=1"></script>
   <script src="lens-cloud.js?v=2"></script>
   <script>
@@ -34,9 +34,9 @@
       <button class="icon-btn side-close" id="side-close" type="button" aria-label="Fermer le menu">×</button>
     </div>
     <nav class="side-nav" aria-label="Vues">
+      <a href="#dimensions" data-nav="dimensions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6.5 5"/></svg>Dimensions</a>
       <a href="#decisions" data-nav="decisions"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9 9.5V20M15 9.5V20"/></svg>Matrice de décision</a>
       <a href="#valeurs" data-nav="valeurs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Valeurs</a>
-      <a href="#dimensions" data-nav="dimensions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6.5 5"/></svg>Dimensions</a>
       <a href="#besoins" data-nav="besoins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Besoins</a>
       <a href="#convictions" data-nav="convictions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15V9.5A4.5 4.5 0 0 1 9.5 5M14 15V9.5A4.5 4.5 0 0 1 18.5 5"/><rect x="4" y="12" width="5" height="7" rx="1.2"/><rect x="13" y="12" width="5" height="7" rx="1.2"/></svg>Convictions</a>
     </nav>
@@ -69,7 +69,7 @@
         <div class="page-head"><div><h1 class="title">Valeurs</h1></div><div class="actions"><button class="btn black" id="add-val-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
         <div class="table-wrap">
           <table class="tasks val">
-            <thead><tr><th>Valeur</th><th>Conviction</th><th id="val-heads" colspan="5"></th><th>Priorité</th></tr></thead>
+            <thead><tr><th>Valeur</th><th>Dimension</th><th>Conviction</th><th id="val-heads" colspan="5"></th><th>Priorité</th></tr></thead>
             <tbody id="val-rows"></tbody>
           </table>
         </div>
@@ -80,11 +80,21 @@
         <svg id="tarte" viewBox="0 0 900 560" role="img" aria-label="Les six dimensions"></svg>
       </section>
 
+      <section id="v-dimension" hidden>
+        <div class="page-head"><div><a class="retour" href="#dimensions">← Dimensions</a><h1 class="title dim-titre" id="dim-titre"></h1></div></div>
+        <div class="dim-blocs">
+          <div class="dim-bloc"><h2>Valeurs</h2><div class="table-wrap"><table class="tasks"><thead><tr><th>Valeur</th><th>Conviction</th><th>Priorité</th></tr></thead><tbody id="dim-valeurs"></tbody></table></div></div>
+          <div class="dim-bloc"><h2>Besoins</h2><div class="table-wrap"><table class="tasks bes"><thead><tr><th>Besoin</th><th>Description</th></tr></thead><tbody id="dim-besoins"></tbody></table></div></div>
+          <div class="dim-bloc"><h2>Convictions</h2><div class="kanban" id="dim-convictions"></div></div>
+          <div class="dim-bloc"><h2>Décisions</h2><div class="table-wrap"><table class="tasks dec"><thead><tr><th>Décision</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th></tr></thead><tbody id="dim-decisions"></tbody></table></div></div>
+        </div>
+      </section>
+
       <section id="v-besoins" hidden>
         <div class="page-head"><div><h1 class="title">Besoins</h1></div><div class="actions"><button class="btn black" id="add-bes-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
         <div class="table-wrap">
           <table class="tasks bes">
-            <thead><tr><th>Besoin</th><th>Description</th></tr></thead>
+            <thead><tr><th>Besoin</th><th>Dimension</th><th>Description</th></tr></thead>
             <tbody id="bes-rows"></tbody>
           </table>
         </div>
@@ -127,6 +137,7 @@
   <form id="val-form" class="dec-form">
     <h3 class="full">Nouvelle valeur</h3>
     <label class="fl full">Valeur<input name="valeur" required autocomplete="off"></label>
+    <label class="fl full">Dimension<select name="dimension" id="val-dim-select" required></select></label>
     <label class="fl full">Conviction<input name="origine" autocomplete="off" placeholder="En une phrase"></label>
     <div class="full" id="val-form-questions"></div>
     <div class="full m-foot"><button class="btn" type="button" id="val-cancel-btn">Annuler</button><button class="btn black" type="submit">Inscrire</button></div>
@@ -137,6 +148,7 @@
   <form id="bes-form" class="dec-form">
     <h3 class="full">Nouveau besoin</h3>
     <label class="fl full">Besoin<input name="besoin" required autocomplete="off"></label>
+    <label class="fl full">Dimension<select name="dimension" id="bes-dim-select" required></select></label>
     <label class="fl full">Description<textarea name="description" rows="3"></textarea></label>
     <div class="full m-foot"><button class="btn" type="button" id="bes-cancel-btn">Annuler</button><button class="btn black" type="submit">Inscrire</button></div>
   </form>
@@ -154,6 +166,6 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <datalist id="src-list"></datalist>
 
-<script src="growth.js?v=16"></script>
+<script src="growth.js?v=17"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
   "use strict";
 
   const CATEGORIES = { professionnelle: "Professionnelle", relationnelle: "Relationnelle", personnelle: "Personnelle" }; // anciennes catégories des décisions, avant les dimensions
+  const RESULTATS = { reussie: "Réussie", non_reussie: "Non réussie" };
   const TYPES = { forte_probabilite: "Opportunité à forte probabilité", a_construire: "Opportunité à construire", pari_audacieux: "Pari audacieux" };
   const QUESTIONS = [
     "Est-ce que je continuerais à la valoriser si personne ne m’observait ?",
@@ -13,7 +14,7 @@
     "Est-ce que j’admire cette valeur chez les autres ?",
     "Est-ce qu’elle donne du sens à mes décisions ?",
   ];
-  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs", convictions: "pg_convictions", besoins: "pg_besoins" }, VUES = ["dimensions", "dimension", "decisions", "valeurs", "besoins", "convictions"];
+  const LOCAL_KEY = "erp.growth", T = { decisions: "pg_decisions", valeurs: "pg_valeurs", convictions: "pg_convictions", besoins: "pg_besoins" }, VUES = ["dimensions", "dimension", "decisions", "strategie", "valeurs", "besoins", "convictions"];
   // convictions par dimension : une colonne par dimension (mêmes noms que la page Dimensions) ; celles inscrites par le formulaire (table pg_convictions) s'ajoutent à leur colonne
   const CONVICTIONS_DIM = [
     ["Identité", [
@@ -71,7 +72,7 @@
   let pending = 0;
   function sync(delta) { pending += delta; $("#sync").textContent = pending > 0 ? "Enregistrement…" : S.cloud ? "Enregistré en ligne" : "Enregistré dans ce navigateur"; }
 
-  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [], valeurs: [], convictions: [], besoins: [], vue: "dimensions", dim: null };
+  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [], valeurs: [], convictions: [], besoins: [], vue: "dimensions", dim: null, edit: null, strat: null };
 
   // ───────────────────────── stockage ─────────────────────────
   const tableManquante = (e) => e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache|Could not find the table/i.test(e.message || ""));
@@ -91,22 +92,31 @@
       if (!S.cloud) { const d = Local.read(), r = Object.assign({ id: uid(), cree_le: new Date().toISOString() }, row); d[k].unshift(r); Local.write(d); return r; }
       const c = await LensCloud.client(); const { data, error } = await c.from(T[k]).insert(row).select().single(); if (error) throw error; return data;
     },
+    async update(k, id, patch) {
+      if (!S.cloud) { const d = Local.read(), r = d[k].find((x) => x.id === id); if (!r) throw new Error("Introuvable"); Object.assign(r, patch); Local.write(d); return r; }
+      const c = await LensCloud.client(); const { data, error } = await c.from(T[k]).update(patch).eq("id", id).select().single(); if (error) throw error; return data;
+    },
   };
 
   // ───────────────────────── affichage ─────────────────────────
   function route() {
-    const h = decodeURIComponent(location.hash.slice(1)), d = /^dim-(\d)$/.exec(h);
+    const h = decodeURIComponent(location.hash.slice(1)), d = /^dim-(\d)$/.exec(h), st = /^strategie-(.+)$/.exec(h);
     S.dim = d && DIMENSIONS[+d[1]] ? +d[1] : null;
-    S.vue = S.dim != null ? "dimension" : VUES.includes(h) ? h : "dimensions";
+    S.strat = st ? st[1] : null;
+    S.vue = S.dim != null ? "dimension" : S.strat ? "strategie" : VUES.includes(h) ? h : "dimensions";
     VUES.forEach((v) => { $("#v-" + v).hidden = v !== S.vue; });
     $$(".side-nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === S.vue || (S.vue === "dimension" && a.dataset.nav === "dimensions")));
     if (S.vue === "dimension") renderDim();
+    if (S.vue === "strategie") renderStrat();
     $("#app").classList.remove("menu");
   }
+  const ligneDecision = (d, dim) => '<tr data-id="' + esc(d.id) + '"><td class="t">' + esc(d.decision) + "</td>" + (dim ? "<td>" + esc(d.dimension || CATEGORIES[d.categorie] || d.categorie) + "</td>" : "") +
+    "<td>" + esc(TYPES[d.type] || d.type) + "</td><td>" + ouiNon(d.principes) + '</td><td class="chips">' + chips(d.sources) + "</td><td>" + ouiNon(d.priere) + '</td><td class="txt">' + esc(d.reponse) +
+    "</td><td>" + (d.resultat ? '<span class="' + (d.resultat === "reussie" ? "oui" : "non") + '">' + esc(RESULTATS[d.resultat] || d.resultat) + "</span>" : "") + "</td></tr>";
   function render() {
     $("#rows").innerHTML = S.decisions.length
-      ? S.decisions.map((d) => "<tr><td class=\"t\">" + esc(d.decision) + "</td><td>" + esc(d.dimension || CATEGORIES[d.categorie] || d.categorie) + "</td><td>" + esc(TYPES[d.type] || d.type) + "</td><td>" + ouiNon(d.principes) + '</td><td class="chips">' + chips(d.sources) + "</td><td>" + ouiNon(d.priere) + '</td><td class="txt">' + esc(d.reponse) + "</td></tr>").join("")
-      : '<tr><td colspan="7" class="empty-state">Aucune décision inscrite.</td></tr>';
+      ? S.decisions.map((d) => ligneDecision(d, true)).join("")
+      : '<tr><td colspan="8" class="empty-state">Aucune décision inscrite.</td></tr>';
     const toutes = [...new Set(S.decisions.flatMap((d) => d.sources || []))].sort((a, b) => a.localeCompare(b, "fr"));
     $("#src-list").innerHTML = toutes.map((t) => '<option value="' + esc(t) + '">').join("");
 
@@ -146,8 +156,8 @@
     $("#dim-convictions").innerHTML = conv.length ? conv.map(citation).join("") : '<p class="empty-state">Aucune conviction liée à cette dimension.</p>';
     const decisions = S.decisions.filter((d) => dimDe(d) === nom);
     $("#dim-decisions").innerHTML = decisions.length
-      ? decisions.map((d) => '<tr><td class="t">' + esc(d.decision) + "</td><td>" + esc(TYPES[d.type] || d.type) + "</td><td>" + ouiNon(d.principes) + '</td><td class="chips">' + chips(d.sources) + "</td><td>" + ouiNon(d.priere) + '</td><td class="txt">' + esc(d.reponse) + "</td></tr>").join("")
-      : vide(6, "Aucune décision liée à cette dimension.");
+      ? decisions.map((d) => ligneDecision(d, false)).join("")
+      : vide(7, "Aucune décision liée à cette dimension.");
   }
   function setup() {
     $("#view").innerHTML = '<div class="card setup"><h1 class="title">Une dernière étape</h1><p class="sub">La base en ligne n’a pas encore les tables de Personal Growth.</p><ol>' +
@@ -186,17 +196,55 @@
     catch (err) { console.error(err); toast("Inscription impossible : " + (err.message || err), false); }
     finally { sync(-1); }
   }
-  function inscrireDecision(e) {
-    e.preventDefault(); const f = new FormData(e.target);
-    const row = {
+  async function modifier(k, id, patch, dlg, msg) {
+    sync(1);
+    try { const r = await Store.update(k, id, patch); const i = S[k].findIndex((x) => x.id === id); if (i >= 0) S[k][i] = r; render(); if (dlg) dlg.close(); if (msg) toast(msg); return r; }
+    catch (err) { console.error(err); toast("Enregistrement impossible : " + (err.message || err), false); }
+    finally { sync(-1); }
+  }
+  function lireDecision(form) {
+    const f = new FormData(form);
+    return {
       decision: String(f.get("decision") || "").trim(),
       dimension: f.get("dimension"), type: f.get("type"),
       principes: f.get("principes") === "oui",
       sources: Tags.list.slice(),
       priere: f.get("priere") === "oui",
       reponse: String(f.get("reponse") || "").trim() || null,
+      resultat: f.get("resultat") || null,
     };
-    if (row.decision) enregistrer("decisions", row, $("#form-dlg"), "Décision inscrite");
+  }
+  function inscrireDecision(e) {
+    e.preventDefault(); const row = lireDecision(e.target);
+    if (!row.decision) return;
+    if (S.edit) modifier("decisions", S.edit, row, $("#form-dlg"), "Décision modifiée");
+    else enregistrer("decisions", row, $("#form-dlg"), "Décision inscrite");
+  }
+  // ouvrir le formulaire : vide (nouvelle décision) ou rempli avec une décision à corriger
+  function ouvrirDecision(d) {
+    const form = $("#dec-form"); form.reset(); Tags.clear(); S.edit = d ? d.id : null;
+    $("#dec-titre").textContent = d ? "Modifier la décision" : "Nouvelle décision";
+    $("#dec-submit").textContent = d ? "Enregistrer" : "Inscrire";
+    if (d) {
+      form.decision.value = d.decision || "";
+      if (d.dimension) form.dimension.value = d.dimension;
+      form.type.value = d.type || "forte_probabilite";
+      $(d.principes ? "#pr-oui" : "#pr-non").checked = true;
+      (d.sources || []).forEach((t) => Tags.add(t));
+      $(d.priere ? "#pp-oui" : "#pp-non").checked = true;
+      form.reponse.value = d.reponse || "";
+      form.resultat.value = d.resultat || "";
+    }
+    $("#form-dlg").showModal(); $("[name=decision]").focus();
+  }
+  // lien « Stratégie » du formulaire : enregistre la décision, puis ouvre sa page de stratégie
+  async function versStrategie(e) {
+    e.preventDefault(); const form = $("#dec-form");
+    if (!form.reportValidity()) return;
+    const row = lireDecision(form); let r;
+    if (S.edit) r = await modifier("decisions", S.edit, row, $("#form-dlg"), null);
+    else { sync(1); try { r = await Store.insert("decisions", row); S.decisions.unshift(r); render(); $("#form-dlg").close(); } catch (err) { console.error(err); toast("Inscription impossible : " + (err.message || err), false); } finally { sync(-1); } }
+    if (r) location.hash = "#strategie-" + r.id;
   }
   function inscrireValeur(e) {
     e.preventDefault(); const f = new FormData(e.target);
@@ -213,6 +261,77 @@
     e.preventDefault(); const f = new FormData(e.target);
     const row = { conviction: String(f.get("conviction") || "").trim(), dimension: f.get("dimension") };
     if (row.conviction && row.dimension) enregistrer("convictions", row, $("#conv-dlg"), "Conviction inscrite");
+  }
+
+  // ───────────────────────── stratégie d'une décision ─────────────────────────
+  // page blanche : texte (titre, gras, liste), photos (bouton, collage, glisser-déposer) et schéma dessiné ; enregistrée dans pg_decisions.strategie
+  let stratTimer = null;
+  function renderStrat() {
+    const d = S.decisions.find((x) => x.id === S.strat);
+    if (!d) { location.hash = "#decisions"; return; }
+    $("#strat-titre").textContent = d.decision;
+    const ed = $("#strat-editor"); ed.innerHTML = String(d.strategie || "").replace(/<script[\s\S]*?<\/script>/gi, "");
+    $("#strat-etat").textContent = "";
+  }
+  function sauverStrat() {
+    clearTimeout(stratTimer); stratTimer = null; const id = S.strat; if (!id) return;
+    const html = $("#strat-editor").innerHTML; $("#strat-etat").textContent = "Enregistrement…";
+    Store.update("decisions", id, { strategie: html }).then((r) => {
+      const i = S.decisions.findIndex((x) => x.id === id); if (i >= 0) S.decisions[i] = r; $("#strat-etat").textContent = "Enregistré";
+    }).catch((err) => { console.error(err); $("#strat-etat").textContent = "Non enregistré"; toast("Enregistrement impossible : " + (err.message || err), false); });
+  }
+  const planifierStrat = () => { $("#strat-etat").textContent = "Modifié"; clearTimeout(stratTimer); stratTimer = setTimeout(sauverStrat, 900); };
+  // image réduite (1600 px max) en JPEG, ou PNG pour les schémas, insérée au curseur
+  function reduireImage(file) {
+    return new Promise((res, rej) => {
+      const img = new Image(); const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        res(file.type === "image/png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Image illisible")); };
+      img.src = url;
+    });
+  }
+  // position du curseur dans la page, retenue pour y insérer l'image après le choix d'une photo ou le dessin d'un schéma
+  let plage = null;
+  function insererImage(src) {
+    const ed = $("#strat-editor"), sel = window.getSelection(); ed.focus();
+    const r = plage && ed.contains(plage.startContainer) ? plage : document.createRange();
+    if (r !== plage) { r.selectNodeContents(ed); r.collapse(false); }
+    sel.removeAllRanges(); sel.addRange(r);
+    document.execCommand("insertImage", false, src); planifierStrat();
+  }
+  async function ajouterFichiers(files) {
+    for (const f of Array.from(files || []).filter((x) => x.type.startsWith("image/"))) {
+      try { insererImage(await reduireImage(f)); } catch (err) { toast(err.message, false); }
+    }
+  }
+  function initStrat() {
+    const ed = $("#strat-editor");
+    document.addEventListener("selectionchange", () => { const sel = window.getSelection(); if (sel.rangeCount && ed.contains(sel.anchorNode)) plage = sel.getRangeAt(0).cloneRange(); });
+    ed.addEventListener("input", planifierStrat);
+    ed.addEventListener("paste", (e) => { const fs = Array.from(e.clipboardData.files || []); if (fs.length) { e.preventDefault(); ajouterFichiers(fs); } });
+    ed.addEventListener("drop", (e) => { if (e.dataTransfer.files.length) { e.preventDefault(); ajouterFichiers(e.dataTransfer.files); } });
+    ed.addEventListener("dragover", (e) => e.preventDefault());
+    $$(".strat-bar [data-cmd]").forEach((b) => b.addEventListener("mousedown", (e) => { e.preventDefault(); ed.focus(); document.execCommand(b.dataset.cmd, false, b.dataset.val || null); planifierStrat(); }));
+    $("#strat-photo-btn").onclick = () => $("#strat-photo").click();
+    $("#strat-photo").onchange = (e) => { ajouterFichiers(e.target.files); e.target.value = ""; };
+    window.addEventListener("beforeunload", () => { if (stratTimer) sauverStrat(); });
+
+    // schéma : dessin au doigt ou à la souris, inséré comme image
+    const cv = $("#sketch"), ctx = cv.getContext("2d"); let trace = false, vide = true;
+    const effacer = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); vide = true; };
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+    cv.addEventListener("pointerdown", (e) => { trace = true; cv.setPointerCapture(e.pointerId); ctx.strokeStyle = $("[name=sk-c]:checked").value; ctx.lineWidth = +$("[name=sk-w]:checked").value; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(...pos(e)); });
+    cv.addEventListener("pointermove", (e) => { if (!trace) return; ctx.lineTo(...pos(e)); ctx.stroke(); vide = false; });
+    cv.addEventListener("pointerup", () => { trace = false; }); cv.addEventListener("pointercancel", () => { trace = false; });
+    $("#strat-schema-btn").onclick = () => { effacer(); $("#sketch-dlg").showModal(); };
+    $("#sketch-clear").onclick = effacer;
+    $("#sketch-cancel").onclick = () => $("#sketch-dlg").close();
+    $("#sketch-insert").onclick = () => { $("#sketch-dlg").close(); if (!vide) insererImage(cv.toDataURL("image/png")); };
   }
 
   // ───────────────────────── cercles des dimensions ─────────────────────────
@@ -254,9 +373,12 @@
         '<div class="seg deg">' + [1, 2, 3, 4, 5].map((d) => '<input type="radio" name="q' + n + '_n" id="q' + n + '-' + d + '" value="' + d + '" required><label for="q' + n + '-' + d + '">' + d + "</label>").join("") + "</div></div></div>";
     }).join("");
 
-    $("#dec-form").onsubmit = inscrireDecision; Tags.init();
-    $("#add-btn").onclick = () => { $("#dec-form").reset(); Tags.clear(); $("#form-dlg").showModal(); $("[name=decision]").focus(); };
+    $("#dec-form").onsubmit = inscrireDecision; Tags.init(); initStrat();
+    $("#add-btn").onclick = () => ouvrirDecision(null);
+    $("#strat-link").onclick = versStrategie;
     $("#cancel-btn").onclick = () => $("#form-dlg").close();
+    // clic sur une ligne de décision : réouvrir pour corriger
+    ["#rows", "#dim-decisions"].forEach((sel) => $(sel).addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); const d = tr && S.decisions.find((x) => x.id === tr.dataset.id); if (d) ouvrirDecision(d); }));
     $("#val-form").onsubmit = inscrireValeur;
     $("#add-val-btn").onclick = () => { $("#val-form").reset(); $("#val-dlg").showModal(); $("[name=valeur]").focus(); };
     $("#val-cancel-btn").onclick = () => $("#val-dlg").close();
@@ -266,7 +388,7 @@
     $("#conv-form").onsubmit = inscrireConviction;
     $("#add-conv-btn").onclick = () => { $("#conv-form").reset(); $("#conv-dlg").showModal(); $("[name=conviction]").focus(); };
     $("#conv-cancel-btn").onclick = () => $("#conv-dlg").close();
-    $$("dialog.modal").forEach((d) => d.addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }));
+    $$("dialog.modal:not(.sketch)").forEach((d) => d.addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }));
 
     if (S.cloud) {
       try { S.me = await LensCloud.me(); } catch (e) { console.error(e); }

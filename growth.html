@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- même système visuel que Projets et CRM -->
   <link rel="stylesheet" href="projets.css?v=1">
-  <link rel="stylesheet" href="growth.css?v=16">
+  <link rel="stylesheet" href="growth.css?v=17">
   <script src="lens-config.js?v=1"></script>
   <script src="lens-cloud.js?v=2"></script>
   <script>
@@ -59,7 +59,7 @@
         <div class="page-head"><div><h1 class="title">Matrice de décision</h1></div><div class="actions"><button class="btn black" id="add-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
         <div class="table-wrap">
           <table class="tasks dec">
-            <thead><tr><th>Décision</th><th>Dimension</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th></tr></thead>
+            <thead><tr><th>Décision</th><th>Dimension</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th><th>Résultat</th></tr></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
@@ -86,7 +86,7 @@
           <div class="dim-bloc"><h2>Valeurs</h2><div class="table-wrap"><table class="tasks"><thead><tr><th>Valeur</th><th>Conviction</th><th>Priorité</th></tr></thead><tbody id="dim-valeurs"></tbody></table></div></div>
           <div class="dim-bloc"><h2>Besoins</h2><div class="table-wrap"><table class="tasks bes"><thead><tr><th>Besoin</th><th>Description</th></tr></thead><tbody id="dim-besoins"></tbody></table></div></div>
           <div class="dim-bloc"><h2>Convictions</h2><div class="kanban" id="dim-convictions"></div></div>
-          <div class="dim-bloc"><h2>Décisions</h2><div class="table-wrap"><table class="tasks dec"><thead><tr><th>Décision</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th></tr></thead><tbody id="dim-decisions"></tbody></table></div></div>
+          <div class="dim-bloc"><h2>Décisions</h2><div class="table-wrap"><table class="tasks dec"><thead><tr><th>Décision</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th><th>Résultat</th></tr></thead><tbody id="dim-decisions"></tbody></table></div></div>
         </div>
       </section>
 
@@ -100,6 +100,20 @@
         </div>
       </section>
 
+      <section id="v-strategie" hidden>
+        <div class="page-head"><div><a class="retour" href="#decisions">← Matrice de décision</a><h1 class="title" id="strat-titre"></h1></div><div class="actions"><span class="strat-etat" id="strat-etat"></span></div></div>
+        <div class="strat-bar">
+          <button class="btn" type="button" data-cmd="formatBlock" data-val="H2">Titre</button>
+          <button class="btn" type="button" data-cmd="formatBlock" data-val="P">Texte</button>
+          <button class="btn" type="button" data-cmd="bold"><b>Gras</b></button>
+          <button class="btn" type="button" data-cmd="insertUnorderedList">Liste</button>
+          <button class="btn" type="button" id="strat-photo-btn">Photo</button>
+          <button class="btn" type="button" id="strat-schema-btn">Schéma</button>
+          <input type="file" id="strat-photo" accept="image/*" hidden>
+        </div>
+        <div class="strat-editor" id="strat-editor" contenteditable="true" data-placeholder="Écrivez votre stratégie. Collez ou glissez des photos ici."></div>
+      </section>
+
       <section id="v-convictions" hidden>
         <div class="page-head"><div><h1 class="title">Convictions</h1></div><div class="actions"><button class="btn black" id="add-conv-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Créer une conviction</button></div></div>
         <div class="kanban cols" id="conv-dims"></div>
@@ -111,7 +125,7 @@
 
 <dialog class="modal wide" id="form-dlg" aria-label="Nouvelle décision">
   <form id="dec-form" class="dec-form">
-    <h3 class="full">Nouvelle décision</h3>
+    <h3 class="full" id="dec-titre">Nouvelle décision</h3>
     <label class="fl full">Décision<input name="decision" required autocomplete="off"></label>
     <label class="fl">Dimension<select name="dimension" id="dec-dim-select" required></select></label>
     <label class="fl">Type<select name="type" required>
@@ -129,8 +143,24 @@
       <div class="seg"><input type="radio" name="priere" id="pp-oui" value="oui" required><label for="pp-oui">Oui</label><input type="radio" name="priere" id="pp-non" value="non"><label for="pp-non">Non</label></div>
     </div>
     <label class="fl full">Réponse reçue sur cette décision<textarea name="reponse"></textarea></label>
-    <div class="full m-foot"><button class="btn" type="button" id="cancel-btn">Annuler</button><button class="btn black" type="submit">Inscrire</button></div>
+    <label class="fl">Résultat<select name="resultat">
+      <option value="">—</option>
+      <option value="reussie">Réussie</option>
+      <option value="non_reussie">Non réussie</option>
+    </select></label>
+    <div class="full m-foot"><a class="lien-strat" href="#" id="strat-link">Stratégie →</a><button class="btn" type="button" id="cancel-btn">Annuler</button><button class="btn black" type="submit" id="dec-submit">Inscrire</button></div>
   </form>
+</dialog>
+
+<dialog class="modal sketch" id="sketch-dlg" aria-label="Schéma">
+  <div class="sketch-head">
+    <h3>Schéma</h3>
+    <div class="seg" id="sketch-colors"><input type="radio" name="sk-c" id="sk-noir" value="#0a0a0a" checked><label for="sk-noir">Noir</label><input type="radio" name="sk-c" id="sk-rouge" value="#d6453d"><label for="sk-rouge">Rouge</label><input type="radio" name="sk-c" id="sk-bleu" value="#257de0"><label for="sk-bleu">Bleu</label></div>
+    <div class="seg"><input type="radio" name="sk-w" id="sk-fin" value="2.5" checked><label for="sk-fin">Fin</label><input type="radio" name="sk-w" id="sk-epais" value="6"><label for="sk-epais">Épais</label></div>
+    <button class="btn" type="button" id="sketch-clear">Effacer</button>
+  </div>
+  <canvas id="sketch" width="1200" height="720"></canvas>
+  <div class="m-foot"><button class="btn" type="button" id="sketch-cancel">Annuler</button><button class="btn black" type="button" id="sketch-insert">Insérer</button></div>
 </dialog>
 
 <dialog class="modal wide" id="val-dlg" aria-label="Nouvelle valeur">
@@ -166,6 +196,6 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <datalist id="src-list"></datalist>
 
-<script src="growth.js?v=17"></script>
+<script src="growth.js?v=18"></script>
 </body>
 </html>

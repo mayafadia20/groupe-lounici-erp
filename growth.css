@@ -4,7 +4,9 @@
 .dec-form h3 { margin-bottom: 4px; }
 .dec-form .full { grid-column: 1 / -1; }
 .dec-form .fl textarea { min-height: 72px; }
-.dec-form .m-foot { margin-top: 0; }
+.dec-form .m-foot { margin-top: 0; align-items: center; gap: 10px; }
+.lien-strat { margin-right: auto; font-size: 13px; font-weight: 500; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line-2); }
+.lien-strat:hover { border-color: var(--ink); }
 .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--soft); justify-self: start; }
 .seg input { position: absolute; opacity: 0; width: 0; height: 0; }
 .seg label { height: 30px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 13px; cursor: pointer; color: var(--ink-2); }
@@ -21,7 +23,8 @@ table.dec td.chips .chip { padding: 0 10px; height: 24px; }
 table.dec { min-width: 1000px; }
 table.dec td { vertical-align: top; }
 table.dec td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2); max-width: 280px; }
-table.dec tbody tr { cursor: default; }
+table.dec tbody tr[data-id] { cursor: pointer; }
+table.dec tbody tr[data-id]:hover td { background: var(--soft); }
 .oui { color: var(--green); font-weight: 500; }
 .non { color: var(--red); font-weight: 500; }
 @media (max-width: 860px) { .dec-form { grid-template-columns: 1fr; } }
@@ -68,3 +71,21 @@ table.val td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2);
 .dim-blocs { display: grid; gap: 22px; }
 .dim-bloc h2 { margin: 0 0 10px; padding: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
 .dim-bloc .empty-state { margin: 0; padding: 18px 20px; border-radius: var(--r-card); background: var(--card); color: var(--muted); font-size: 14px; }
+
+/* stratégie d'une décision : page blanche à la Notion */
+.strat-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.strat-bar .btn { height: 34px; padding: 0 14px; }
+.strat-etat { font-size: 12.5px; color: var(--muted); }
+.strat-editor { min-height: 70vh; padding: 36px 44px; border-radius: var(--r-card); background: var(--card); font-size: 16px; line-height: 1.65; color: var(--ink); outline: none; }
+.strat-editor:empty::before { content: attr(data-placeholder); color: var(--muted); }
+.strat-editor h2 { margin: 18px 0 8px; font-size: 22px; letter-spacing: -.01em; }
+.strat-editor p { margin: 0 0 8px; }
+.strat-editor ul { margin: 0 0 8px; padding-left: 22px; }
+.strat-editor img { display: block; max-width: 100%; height: auto; margin: 12px 0; border-radius: 10px; }
+@media (max-width: 720px) { .strat-editor { padding: 22px 18px; } }
+/* schéma dessiné */
+.modal.sketch { width: min(1000px, calc(100vw - 24px)); padding: 16px; }
+.sketch-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sketch-head h3 { margin: 0 auto 0 0; }
+#sketch { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; background: #fff; border: 1px solid var(--line-2); border-radius: 10px; touch-action: none; cursor: crosshair; }
+.modal.sketch .m-foot { margin-top: 12px; }

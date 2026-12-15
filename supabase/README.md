@@ -32,6 +32,14 @@ nom `questionnaire`), même secret `ANTHROPIC_API_KEY`. Lens l'appelle quand la 
 Claude pose une question à la fois sur le processus cartographié, prend en compte les corrections décrites par la personne
 et met à jour le diagramme du diagnostic. La conversation est conservée dans l'espace (diagnostic → `chat`).
 
+## 2 ter. Fonction « site » (formulaire de contact → prospect, fréquentation de lounici.ca)
+
+Code : `functions/site/index.ts`. Appelée par le site vitrine lounici.ca (dépôt `groupe-lounici`), sans personne connectée :
+déployer avec **« Verify JWT » désactivé** (Edge Functions → Deploy a new function → Via Editor, nom `site`, puis dans les
+réglages de la fonction décocher « Verify JWT »). Aucun secret à ajouter. Avant : exécuter `site.sql` (table `site_visites`)
+et `crm.sql` (tables du CRM). Le formulaire de contact crée un prospect dans le CRM (source « Site web ») ; chaque visite
+acceptée par le visiteur (bandeau de consentement du site) ajoute une ligne anonyme dans `site_visites`.
+
 ## 3. Suivi
 
 Table `enregistrements`, colonne `statut` : `televerse` → `analyse` → `cartographie` (ou `erreur`, avec le message dans

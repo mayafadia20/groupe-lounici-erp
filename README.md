@@ -26,3 +26,11 @@ une fois dans le SQL Editor de Supabase. Raccourci : touche N = logger un contac
 ## Personal Growth
 
 `growth.html`, `growth.js`, `growth.css` (+ `projets.css`) : page principale Dimensions (six cercles ; un clic sur une dimension montre ses valeurs, besoins, convictions et décisions), matrice de décision (décision, dimension, type, principes et valeurs, sources en étiquettes, prière, réponse reçue, résultat ; clic sur une ligne pour corriger ; lien Stratégie vers une page blanche avec texte, photos et schéma dessiné), valeurs (une valeur, sa dimension, sa conviction, cinq questions Oui / Non avec une échelle 1-5, classées par priorité : somme des notes, positives pour Oui et négatives pour Non), besoins (besoin, dimension, description) et convictions (citations en cartes par dimension). Tables `pg_decisions`, `pg_valeurs`, `pg_convictions` et `pg_besoins`, privées à chaque compte : exécuter `supabase/growth.sql` dans le SQL Editor de Supabase. Carte « Personal Growth » dans le portail.
+
+## Fréquentation du site et prospects venant de lounici.ca
+
+Vue « Fréquentation du site » du CRM : visites anonymes de lounici.ca (par jour, provenance, région, pages, appareil et langue) et
+formulaires reçus. Le formulaire de contact du site vitrine devient automatiquement un prospect : compte à l'étape « Prospect »,
+source « Site web », personne avec son courriel, échange entrant avec le message. Table `site_visites` : exécuter `supabase/site.sql`
+une fois dans le SQL Editor de Supabase, puis déployer la fonction Edge `site` (voir `supabase/README.md`), que le site vitrine appelle.
+Aucune adresse IP n'est conservée.

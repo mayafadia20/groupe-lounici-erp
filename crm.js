@@ -19,6 +19,9 @@
   const RESULTATS = ["Intéressé", "Rencontre fixée", "Proposition demandée", "À rappeler", "Message laissé", "Pas de réponse", "Pas intéressé"];
   const LBL = (list, k) => (list.find((x) => x[0] === k) || [k, k])[1];
   const LOCAL_KEY = "erp.crm", DAY = 86400000;
+  const SUJET_SITE = "Formulaire du site lounici.ca";   // sujet posé par la fonction Edge « site »
+  const APPAREILS = [["ordinateur", "Ordinateur"], ["telephone", "Téléphone"], ["tablette", "Tablette"]];
+  const VISITES_JOURS = 90;
 
   // ───────────────────────── outils ─────────────────────────
   const $ = (s, r) => (r || document).querySelector(s);
@@ -50,7 +53,7 @@
   function sync(delta) { pending += delta; $("#sync").textContent = pending > 0 ? "Enregistrement…" : S.cloud ? "Enregistré en ligne" : "Enregistré dans ce navigateur"; }
 
   // ───────────────────────── état ─────────────────────────
-  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, comptes: [], contacts: [], activites: [], route: { v: "apercu" }, q: "", fEtape: "", fType: "", sort: { k: "dernier", asc: false }, loadedAt: 0 };
+  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, comptes: [], contacts: [], activites: [], visites: [], visitesEtat: "ok", route: { v: "apercu" }, q: "", fEtape: "", fType: "", sort: { k: "dernier", asc: false }, loadedAt: 0 };
   const T = { comptes: "crm_comptes", contacts: "crm_contacts", activites: "crm_activites" };
 
   // ───────────────────────── stockage ─────────────────────────
@@ -66,6 +69,10 @@
       const [a, b, e] = await Promise.all([c.from(T.comptes).select("*").order("nom"), c.from(T.contacts).select("*").order("nom"), c.from(T.activites).select("*").order("quand", { ascending: false }).limit(5000)]);
       for (const r of [a, b, e]) if (r.error) throw r.error;
       S.comptes = a.data || []; S.contacts = b.data || []; S.activites = e.data || [];
+      // fréquentation du site : table à part (supabase/site.sql) ; son absence ne bloque pas le reste du CRM
+      const v = await c.from("site_visites").select("quand,session,page,source,appareil,langue,fuseau,pays").gte("quand", new Date(Date.now() - VISITES_JOURS * DAY).toISOString()).order("quand", { ascending: false }).limit(20000);
+      if (v.error) { S.visites = []; S.visitesEtat = tableManquante(v.error) ? "absente" : "erreur"; console.error(v.error); }
+      else { S.visites = v.data || []; S.visitesEtat = "ok"; }
     },
     async insert(k, row) {
       if (!S.cloud) { const d = Local.read(), now = new Date().toISOString(); const r = Object.assign({ id: uid(), cree_le: now, maj_le: now }, row); d[k].push(r); Local.write(d); return r; }
@@ -125,7 +132,7 @@
   function route() {
     const h = decodeURIComponent(location.hash.slice(1)), m = /^client\/(.+)$/.exec(h);
     if (m && compte(m[1])) S.route = { v: "client", id: m[1] };
-    else S.route = { v: ["relances", "pipeline", "clients", "journal"].includes(h) ? h : "apercu" };
+    else S.route = { v: ["relances", "pipeline", "clients", "journal", "visites"].includes(h) ? h : "apercu" };
     $("#app").classList.remove("menu");
     render();
   }
@@ -133,7 +140,7 @@
     renderSide();
     const v = S.route.v;
     if (S.q && v !== "clients" && v !== "journal") return renderSearch();
-    ({ apercu: renderApercu, relances: renderRelances, pipeline: renderPipeline, clients: renderClients, journal: renderJournal, client: renderClient })[v]();
+    ({ apercu: renderApercu, relances: renderRelances, pipeline: renderPipeline, clients: renderClients, journal: renderJournal, visites: renderVisites, client: renderClient })[v]();
   }
 
   // ───────────────────────── fil des échanges ─────────────────────────
@@ -172,6 +179,44 @@
       "</div></section></div>" +
       (oublies.length ? '<section class="card" style="margin-top:14px"><h2>Sans nouvelles depuis 30 jours et sans relance <small>' + oublies.length + '</small></h2><div class="dl">' + oublies.slice(0, 8).map((c) => '<button type="button" data-open="' + c.id + '"><span class="avatar none">' + esc(initials(c.nom)) + '</span><span class="t">' + esc(c.nom) + "<small>Dernier contact : " + esc(depuis(dernier(c.id))) + "</small></span>" + stage(c.etape) + "</button>").join("") + "</div></section>" : "") +
       '<section class="card" style="margin-top:14px"><h2>Derniers échanges <small><a href="#journal">Journal complet</a></small></h2>' + (S.activites.length ? feed(S.activites.slice(0, 10), true, false) : '<div class="empty-state">Loggez votre premier contact avec le bouton « Logger un contact ».<br><button class="btn black" type="button" data-act="log">Logger un contact</button></div>') + "</section>";
+  }
+
+  // ───────────────────────── fréquentation du site ─────────────────────────
+  // Visites anonymes de lounici.ca (table site_visites, remplie par la fonction Edge « site ») et formulaires reçus.
+  function renderVisites() {
+    const now = Date.now(), t7 = now - 7 * DAY, t30 = now - 30 * DAY;
+    const ts = (v) => new Date(v.quand).getTime();
+    const v7 = S.visites.filter((v) => ts(v) >= t7), v30 = S.visites.filter((v) => ts(v) >= t30);
+    const sessions = (l) => new Set(l.map((v) => v.session || v.quand)).size;
+    const formulaires30 = S.activites.filter((a) => a.sujet === SUJET_SITE && new Date(a.quand).getTime() >= t30);
+    const head = '<div class="page-head"><div><h1 class="title">Fréquentation du site</h1><p class="sub">Visites anonymes de lounici.ca et formulaires reçus · ' + VISITES_JOURS + " derniers jours</p></div></div>";
+    if (!S.cloud) return void ($("#view").innerHTML = head + '<div class="card empty-state">La fréquentation est lue dans la base en ligne. En mode local, rien à afficher.</div>');
+    if (S.visitesEtat === "absente") return void ($("#view").innerHTML = head + '<div class="card setup"><h2>Une dernière étape</h2><ol><li>Ouvrez Supabase → projet « Lens Diagnostic » → <b>SQL Editor</b>.</li><li>Collez le contenu du fichier <code>supabase/site.sql</code> du dépôt <code>groupe-lounici-erp</code>, puis <b>Run</b>.</li><li>Déployez la fonction Edge <code>site</code> (voir <code>supabase/README.md</code>), puis rechargez cette page.</li></ol></div>');
+    if (S.visitesEtat === "erreur") return void ($("#view").innerHTML = head + '<div class="card empty-state">Lecture des visites impossible.</div>');
+
+    // visites par jour, 30 derniers jours
+    const jours = []; for (let i = 29; i >= 0; i--) jours.push(addDays(today(), -i));
+    const parJour = Object.fromEntries(jours.map((d) => [d, 0]));
+    v30.forEach((v) => { const d = iso(new Date(v.quand)); if (d in parJour) parJour[d]++; });
+    const maxJ = Math.max(1, ...Object.values(parJour));
+    const graphe = '<div class="vbars">' + jours.map((d) => '<i style="--p:' + Math.round((100 * parJour[d]) / maxJ) + '%" title="' + esc(fmtD(d)) + " · " + parJour[d] + " visite" + (parJour[d] > 1 ? "s" : "") + '"></i>').join("") + '</div><div class="vbars-axe"><span>' + esc(fmtD(jours[0])) + "</span><span>" + esc(fmtD(jours[29])) + "</span></div>";
+
+    // classements
+    const top = (fn, lab, n) => {
+      const m = {}; v30.forEach((v) => { const k = fn(v); if (k) m[k] = (m[k] || 0) + 1; });
+      const l = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n || 8), max = Math.max(1, ...(l.map((x) => x[1])));
+      return l.length ? '<div class="dl">' + l.map(([k, c]) => '<button type="button" tabindex="-1"><span class="lbl">' + esc(lab ? lab(k) : k) + '</span><span class="t"><span class="bar"><i style="--p:' + Math.round((100 * c) / max) + '%"></i></span></span><span class="due">' + c + "</span></button>").join("") + "</div>" : '<div class="empty-state">Rien pour l’instant.</div>';
+    };
+    const lieu = (v) => v.pays && v.fuseau ? v.pays + " · " + v.fuseau.replace(/_/g, " ") : v.pays || (v.fuseau || "").replace(/_/g, " ");
+
+    $("#view").innerHTML = head +
+      '<div class="kpis"><div class="kpi dark"><b>' + v7.length + "</b><span>Visites ces 7 derniers jours</span></div><div class=\"kpi\"><b>" + v30.length + "</b><span>Visites ces 30 derniers jours</span></div><div class=\"kpi\"><b>" + sessions(v30) + "</b><span>Visiteurs distincts (sessions) · 30 jours</span></div><div class=\"kpi" + (formulaires30.length ? " alert" : "") + '"><b>' + formulaires30.length + "</b><span>Formulaires reçus · 30 jours</span></div></div>" +
+      '<section class="card"><h2>Visites par jour <small>30 derniers jours</small></h2>' + (v30.length ? graphe : '<div class="empty-state">Aucune visite enregistrée pour l’instant.</div>') + "</section>" +
+      '<div class="grid-2" style="margin-top:14px"><section class="card"><h2>D’où viennent les visiteurs <small>30 jours</small></h2>' + top((v) => v.source || "direct", (k) => (k === "direct" ? "Accès direct (lien ou adresse tapée)" : k)) + "</section>" +
+      '<section class="card"><h2>Région <small>pays · fuseau horaire</small></h2>' + top(lieu, null) + "</section></div>" +
+      '<div class="grid-2" style="margin-top:14px"><section class="card"><h2>Pages vues</h2>' + top((v) => v.page || "/", null) + "</section>" +
+      '<section class="card"><h2>Appareil et langue</h2>' + top((v) => (v.appareil ? LBL(APPAREILS, v.appareil) : "Inconnu") + (v.langue ? " · " + v.langue : ""), null) + "</section></div>" +
+      '<section class="card" style="margin-top:14px"><h2>Formulaires reçus par le site <small>les prospects sont dans Clients, étape « Prospect », source « Site web »</small></h2>' + (formulaires30.length ? feed(formulaires30.slice(0, 20), true, false) : '<div class="empty-state">Aucun formulaire reçu ces 30 derniers jours.</div>') + "</section>";
   }
 
   // ───────────────────────── relances ─────────────────────────

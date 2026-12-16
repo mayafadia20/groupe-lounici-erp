@@ -24,6 +24,13 @@ table.dec { min-width: 1000px; }
 table.dec td { vertical-align: top; }
 table.dec td.txt { white-space: pre-line; line-height: 1.5; color: var(--ink-2); max-width: 280px; }
 table.dec tbody tr[data-id] { cursor: pointer; }
+/* colonne « Fait » : cercle à cocher, bleu violet quand c'est fait */
+table.dec th.fait, table.dec td.fait { width: 44px; padding-left: 10px; padding-right: 6px; }
+.check { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--card); display: inline-grid; place-items: center; cursor: pointer; color: transparent; transition: background .15s, border-color .15s, transform .15s; }
+.check svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.check:hover { border-color: #5b4bd6; transform: scale(1.08); }
+.check.on { background: #5b4bd6; border-color: #5b4bd6; color: #fff; }
+table.dec tr.done td.t { color: var(--muted); }
 table.dec tbody tr[data-id]:hover td { background: var(--soft); }
 .oui { color: var(--green); font-weight: 500; }
 .non { color: var(--red); font-weight: 500; }

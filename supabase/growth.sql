@@ -13,12 +13,15 @@ create table if not exists public.pg_decisions (
   reponse     text,                        -- Réponse reçue sur cette décision
   resultat    text check (resultat in ('reussie', 'non_reussie')), -- Résultat, une fois la décision vécue
   strategie   text,                        -- page de stratégie (HTML, avec les images)
+  fait        boolean not null default false, -- cochée dans le tableau quand c'est fait
   cree_le     timestamptz not null default now()
 );
 -- migration : résultat et stratégie
 alter table public.pg_decisions
   add column if not exists resultat text check (resultat in ('reussie', 'non_reussie')),
   add column if not exists strategie text;
+-- migration : « Fait » (cercle coché dans le tableau ; la décision reste inscrite)
+alter table public.pg_decisions add column if not exists fait boolean not null default false;
 -- migration depuis la première version (colonne « source » texte libre) : étiquettes dans « sources »
 do $$ begin
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pg_decisions' and column_name = 'source') then

@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- même système visuel que Projets et CRM -->
   <link rel="stylesheet" href="projets.css?v=1">
-  <link rel="stylesheet" href="growth.css?v=17">
+  <link rel="stylesheet" href="growth.css?v=18">
   <script src="lens-config.js?v=1"></script>
   <script src="lens-cloud.js?v=2"></script>
   <script>
@@ -59,7 +59,7 @@
         <div class="page-head"><div><h1 class="title">Matrice de décision</h1></div><div class="actions"><button class="btn black" id="add-btn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
         <div class="table-wrap">
           <table class="tasks dec">
-            <thead><tr><th>Décision</th><th>Dimension</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th><th>Résultat</th></tr></thead>
+            <thead><tr><th class="fait" title="Fait"></th><th>Décision</th><th>Dimension</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th><th>Résultat</th></tr></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
@@ -86,7 +86,7 @@
           <div class="dim-bloc"><h2>Valeurs</h2><div class="table-wrap"><table class="tasks"><thead><tr><th>Valeur</th><th>Conviction</th><th>Priorité</th></tr></thead><tbody id="dim-valeurs"></tbody></table></div></div>
           <div class="dim-bloc"><h2>Besoins</h2><div class="table-wrap"><table class="tasks bes"><thead><tr><th>Besoin</th><th>Description</th></tr></thead><tbody id="dim-besoins"></tbody></table></div></div>
           <div class="dim-bloc"><h2>Convictions</h2><div class="kanban" id="dim-convictions"></div></div>
-          <div class="dim-bloc"><h2>Décisions</h2><div class="table-wrap"><table class="tasks dec"><thead><tr><th>Décision</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th><th>Résultat</th></tr></thead><tbody id="dim-decisions"></tbody></table></div></div>
+          <div class="dim-bloc"><h2>Décisions</h2><div class="table-wrap"><table class="tasks dec"><thead><tr><th class="fait" title="Fait"></th><th>Décision</th><th>Type</th><th>Respecte mes principes et valeurs</th><th>Source</th><th>Prière</th><th>Réponse</th><th>Résultat</th></tr></thead><tbody id="dim-decisions"></tbody></table></div></div>
         </div>
       </section>
 
@@ -196,6 +196,6 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <datalist id="src-list"></datalist>
 
-<script src="growth.js?v=18"></script>
+<script src="growth.js?v=19"></script>
 </body>
 </html>

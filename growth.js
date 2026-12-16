@@ -110,13 +110,15 @@
     if (S.vue === "strategie") renderStrat();
     $("#app").classList.remove("menu");
   }
-  const ligneDecision = (d, dim) => '<tr data-id="' + esc(d.id) + '"><td class="t">' + esc(d.decision) + "</td>" + (dim ? "<td>" + esc(d.dimension || CATEGORIES[d.categorie] || d.categorie) + "</td>" : "") +
+  // cercle « Fait » : bouton dans la première colonne, bleu violet quand la décision est faite (elle reste inscrite)
+  const cercleFait = (d) => '<td class="fait"><button type="button" class="check' + (d.fait ? " on" : "") + '" data-fait="' + esc(d.id) + '" aria-pressed="' + (d.fait ? "true" : "false") + '" title="' + (d.fait ? "Fait" : "Marquer comme fait") + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></button></td>';
+  const ligneDecision = (d, dim) => '<tr data-id="' + esc(d.id) + '"' + (d.fait ? ' class="done"' : "") + '>' + cercleFait(d) + '<td class="t">' + esc(d.decision) + "</td>" + (dim ? "<td>" + esc(d.dimension || CATEGORIES[d.categorie] || d.categorie) + "</td>" : "") +
     "<td>" + esc(TYPES[d.type] || d.type) + "</td><td>" + ouiNon(d.principes) + '</td><td class="chips">' + chips(d.sources) + "</td><td>" + ouiNon(d.priere) + '</td><td class="txt">' + esc(d.reponse) +
     "</td><td>" + (d.resultat ? '<span class="' + (d.resultat === "reussie" ? "oui" : "non") + '">' + esc(RESULTATS[d.resultat] || d.resultat) + "</span>" : "") + "</td></tr>";
   function render() {
     $("#rows").innerHTML = S.decisions.length
       ? S.decisions.map((d) => ligneDecision(d, true)).join("")
-      : '<tr><td colspan="8" class="empty-state">Aucune décision inscrite.</td></tr>';
+      : '<tr><td colspan="9" class="empty-state">Aucune décision inscrite.</td></tr>';
     const toutes = [...new Set(S.decisions.flatMap((d) => d.sources || []))].sort((a, b) => a.localeCompare(b, "fr"));
     $("#src-list").innerHTML = toutes.map((t) => '<option value="' + esc(t) + '">').join("");
 
@@ -201,6 +203,11 @@
     try { const r = await Store.update(k, id, patch); const i = S[k].findIndex((x) => x.id === id); if (i >= 0) S[k][i] = r; render(); if (dlg) dlg.close(); if (msg) toast(msg); return r; }
     catch (err) { console.error(err); toast("Enregistrement impossible : " + (err.message || err), false); }
     finally { sync(-1); }
+  }
+  async function cocherFait(d) {
+    const fait = !d.fait;
+    const r = await modifier("decisions", d.id, { fait }, null, null);
+    if (!r && S.cloud) toast("Colonne « fait » absente : exécutez supabase/growth.sql dans Supabase.", false);
   }
   function lireDecision(form) {
     const f = new FormData(form);
@@ -378,7 +385,11 @@
     $("#strat-link").onclick = versStrategie;
     $("#cancel-btn").onclick = () => $("#form-dlg").close();
     // clic sur une ligne de décision : réouvrir pour corriger
-    ["#rows", "#dim-decisions"].forEach((sel) => $(sel).addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); const d = tr && S.decisions.find((x) => x.id === tr.dataset.id); if (d) ouvrirDecision(d); }));
+    ["#rows", "#dim-decisions"].forEach((sel) => $(sel).addEventListener("click", (e) => {
+      const ck = e.target.closest("button[data-fait]");
+      if (ck) { const d = S.decisions.find((x) => x.id === ck.dataset.fait); if (d) cocherFait(d); return; }
+      const tr = e.target.closest("tr[data-id]"); const d = tr && S.decisions.find((x) => x.id === tr.dataset.id); if (d) ouvrirDecision(d);
+    }));
     $("#val-form").onsubmit = inscrireValeur;
     $("#add-val-btn").onclick = () => { $("#val-form").reset(); $("#val-dlg").showModal(); $("[name=valeur]").focus(); };
     $("#val-cancel-btn").onclick = () => $("#val-dlg").close();

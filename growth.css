@@ -18,6 +18,12 @@
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 10px; border-radius: 999px; background: var(--black); color: #fff; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
 .chip button { width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; font-size: 13px; line-height: 1; display: grid; place-items: center; }
 .chip button:hover { background: rgba(255,255,255,.35); }
+/* barre de recherche de la matrice (même style que celle de Projets) */
+.dec-tools { display: flex; align-items: center; gap: 10px; margin: -8px 0 14px; }
+.dec-tools .search { width: 100%; max-width: 460px; }
+.dec-tools .search input { color: var(--ink); font-size: 14px; }
+.dec-tools .search input::-webkit-search-cancel-button { cursor: pointer; }
+#dec-del-btn { margin-right: 4px; }
 table.dec td.chips { display: flex; flex-wrap: wrap; gap: 4px; }
 table.dec td.chips .chip { padding: 0 10px; height: 24px; }
 table.dec { min-width: 1000px; }

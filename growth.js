@@ -72,7 +72,7 @@
   let pending = 0;
   function sync(delta) { pending += delta; $("#sync").textContent = pending > 0 ? "Enregistrement…" : S.cloud ? "Enregistré en ligne" : "Enregistré dans ce navigateur"; }
 
-  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [], valeurs: [], convictions: [], besoins: [], vue: "dimensions", dim: null, edit: null, strat: null };
+  const S = { cloud: !!(window.LensCloud && LensCloud.enabled), me: null, decisions: [], valeurs: [], convictions: [], besoins: [], vue: "dimensions", dim: null, edit: null, strat: null, recherche: "" };
 
   // ───────────────────────── stockage ─────────────────────────
   const tableManquante = (e) => e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache|Could not find the table/i.test(e.message || ""));
@@ -96,6 +96,10 @@
       if (!S.cloud) { const d = Local.read(), r = d[k].find((x) => x.id === id); if (!r) throw new Error("Introuvable"); Object.assign(r, patch); Local.write(d); return r; }
       const c = await LensCloud.client(); const { data, error } = await c.from(T[k]).update(patch).eq("id", id).select().single(); if (error) throw error; return data;
     },
+    async remove(k, id) {
+      if (!S.cloud) { const d = Local.read(); d[k] = d[k].filter((x) => x.id !== id); Local.write(d); return; }
+      const c = await LensCloud.client(); const { error } = await c.from(T[k]).delete().eq("id", id); if (error) throw error;
+    },
   };
 
   // ───────────────────────── affichage ─────────────────────────
@@ -115,10 +119,18 @@
   const ligneDecision = (d, dim) => '<tr data-id="' + esc(d.id) + '"' + (d.fait ? ' class="done"' : "") + '>' + cercleFait(d) + '<td class="t">' + esc(d.decision) + "</td>" + (dim ? "<td>" + esc(d.dimension || CATEGORIES[d.categorie] || d.categorie) + "</td>" : "") +
     "<td>" + esc(TYPES[d.type] || d.type) + "</td><td>" + ouiNon(d.principes) + '</td><td class="chips">' + chips(d.sources) + "</td><td>" + ouiNon(d.priere) + '</td><td class="txt">' + esc(d.reponse) +
     "</td><td>" + (d.resultat ? '<span class="' + (d.resultat === "reussie" ? "oui" : "non") + '">' + esc(RESULTATS[d.resultat] || d.resultat) + "</span>" : "") + "</td></tr>";
+  const plat = (v) => String(v == null ? "" : v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const texteDecision = (d) => plat([d.decision, d.dimension || CATEGORIES[d.categorie] || d.categorie, TYPES[d.type] || d.type, d.principes ? "oui" : "non", (d.sources || []).join(" "), d.priere ? "oui" : "non", d.reponse, RESULTATS[d.resultat] || d.resultat, d.fait ? "fait" : ""].join(" "));
+  function decisionsFiltrees() {
+    const mots = plat(S.recherche).split(/\s+/).filter(Boolean);
+    if (!mots.length) return S.decisions;
+    return S.decisions.filter((d) => { const t = texteDecision(d); return mots.every((m) => t.includes(m)); });
+  }
   function render() {
-    $("#rows").innerHTML = S.decisions.length
-      ? S.decisions.map((d) => ligneDecision(d, true)).join("")
-      : '<tr><td colspan="9" class="empty-state">Aucune décision inscrite.</td></tr>';
+    const liste = decisionsFiltrees();
+    $("#rows").innerHTML = liste.length
+      ? liste.map((d) => ligneDecision(d, true)).join("")
+      : '<tr><td colspan="9" class="empty-state">' + (S.decisions.length ? "Aucune décision ne correspond à « " + esc(S.recherche.trim()) + " »." : "Aucune décision inscrite.") + "</td></tr>";
     const toutes = [...new Set(S.decisions.flatMap((d) => d.sources || []))].sort((a, b) => a.localeCompare(b, "fr"));
     $("#src-list").innerHTML = toutes.map((t) => '<option value="' + esc(t) + '">').join("");
 
@@ -209,6 +221,24 @@
     const r = await modifier("decisions", d.id, { fait }, null, null);
     if (!r && S.cloud) toast("Colonne « fait » absente : exécutez supabase/growth.sql dans Supabase.", false);
   }
+  function confirmer(titre, texte, bouton) {
+    return new Promise((res) => {
+      const d = $("#confirm-dlg");
+      d.innerHTML = '<div class="m-in"><h3>' + esc(titre) + "</h3><p>" + esc(texte) + '</p><div class="m-foot"><button class="btn" type="button" data-c="0">Annuler</button><button class="btn black" type="button" data-c="1">' + esc(bouton) + "</button></div></div>";
+      let v = false; d.onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) { v = b.dataset.c === "1"; d.close(); } else if (e.target === d) d.close(); };
+      d.onclose = () => res(v); d.showModal();
+    });
+  }
+  async function supprimerDecision() {
+    const d = S.decisions.find((x) => x.id === S.edit); if (!d) return;
+    $("#form-dlg").close();
+    const ok = await confirmer("Supprimer la décision ?", "« " + d.decision + " » et sa stratégie seront supprimées définitivement.", "Supprimer");
+    if (!ok) return;
+    sync(1);
+    try { await Store.remove("decisions", d.id); S.decisions = S.decisions.filter((x) => x.id !== d.id); S.edit = null; render(); if (S.vue === "dimension") renderDim(); toast("Décision supprimée"); }
+    catch (err) { console.error(err); toast("Suppression impossible : " + (err.message || err), false); }
+    finally { sync(-1); }
+  }
   function lireDecision(form) {
     const f = new FormData(form);
     return {
@@ -232,6 +262,7 @@
     const form = $("#dec-form"); form.reset(); Tags.clear(); S.edit = d ? d.id : null;
     $("#dec-titre").textContent = d ? "Modifier la décision" : "Nouvelle décision";
     $("#dec-submit").textContent = d ? "Enregistrer" : "Inscrire";
+    $("#dec-del-btn").hidden = !d;
     if (d) {
       form.decision.value = d.decision || "";
       if (d.dimension) form.dimension.value = d.dimension;
@@ -384,6 +415,10 @@
     $("#add-btn").onclick = () => ouvrirDecision(null);
     $("#strat-link").onclick = versStrategie;
     $("#cancel-btn").onclick = () => $("#form-dlg").close();
+    $("#dec-del-btn").onclick = supprimerDecision;
+    // recherche dans la matrice : filtre pendant la frappe, Échap vide le champ
+    $("#dec-search").addEventListener("input", (e) => { S.recherche = e.target.value; render(); });
+    $("#dec-search").addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.value) { e.target.value = ""; S.recherche = ""; render(); } });
     // clic sur une ligne de décision : réouvrir pour corriger
     ["#rows", "#dim-decisions"].forEach((sel) => $(sel).addEventListener("click", (e) => {
       const ck = e.target.closest("button[data-fait]");
